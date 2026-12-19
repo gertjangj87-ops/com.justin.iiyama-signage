@@ -166,6 +166,9 @@ export abstract class BaseLedController implements LedController {
     this.state.brightness = safeBrightness;
     this.state.on = safeBrightness > 0;
     this.state.effect = effect;
+    if (safeBrightness > 0) {
+      this.lastNonZeroBrightness = safeBrightness;
+    }
     this.activeEffectOptions = {
       r: safeR,
       g: safeG,
@@ -274,8 +277,12 @@ export abstract class BaseLedController implements LedController {
     if (this.destroyed) {
       return;
     }
-    const wasDynamic = this.state.effect !== 'solid';
+    const notifySnapshot = this.preNotifySnapshot;
+    const wasDynamic = this.state.effect !== 'solid' || notifySnapshot !== null;
     this.cancelActiveLoop(true);
+    if (notifySnapshot) {
+      this.state = { ...notifySnapshot.state };
+    }
     this.state.effect = 'solid';
     this.activeEffectOptions = undefined;
 

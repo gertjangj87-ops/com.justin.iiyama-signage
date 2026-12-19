@@ -67,6 +67,8 @@ interface QueueTask<T> {
   reject: (reason?: unknown) => void;
 }
 
+const MAX_QUEUE_SIZE = 50;
+
 let cachedModulesPromise: Promise<LoadedModules> | null = null;
 
 async function loadModules(): Promise<LoadedModules> {
@@ -74,7 +76,12 @@ async function loadModules(): Promise<LoadedModules> {
     cachedModulesPromise = Promise.all([
       import('@yume-chan/adb'),
       import('@yume-chan/stream-extra'),
-    ]).then(([adb, streamExtra]) => ({ adb, streamExtra }));
+    ])
+      .then(([adb, streamExtra]) => ({ adb, streamExtra }))
+      .catch((err: unknown) => {
+        cachedModulesPromise = null;
+        throw err;
+      });
   }
   return cachedModulesPromise;
 }
@@ -172,16 +179,17 @@ export class AdbClient implements AdbShellExecutor {
   }
 
   /**
-   * Update host/port (e.g. from device settings) and reconnect if not destroyed.
+   * Update host/port (e.g. from device settings or repair flow) and reconnect if not destroyed.
    * Schedules automatic backoff reconnect if the new endpoint is temporarily unreachable.
    */
   public async updateEndpoint(host: string, port: number): Promise<void> {
     this.host = validateHost(host);
     this.port = validatePort(port);
     this.reconnectAttempts = 0;
+    this.manuallyDisconnected = false;
     this.clearReconnectTimer();
     await this.closeActiveConnection('Endpoint updated');
-    if (!this.destroyed && !this.manuallyDisconnected) {
+    if (!this.destroyed) {
       try {
         await this.connect();
       } catch (err) {
@@ -712,6 +720,11 @@ export class AdbClient implements AdbShellExecutor {
   private enqueue<T>(execute: () => Promise<T>): Promise<T> {
     if (this.destroyed) {
       return Promise.reject(new Error('AdbClient has been destroyed'));
+    }
+    if (this.queue.length >= MAX_QUEUE_SIZE) {
+      return Promise.reject(
+        new Error(`ADB command queue full (${MAX_QUEUE_SIZE} pending commands); display may be unresponsive`),
+      );
     }
 
     return new Promise<T>((resolve, reject) => {

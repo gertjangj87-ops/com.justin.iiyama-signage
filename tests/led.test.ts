@@ -1,8 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import type { AdbShellExecutor, AdbShellResult } from '../lib/adb/AdbClient.js';
-import { shellQuote } from '../lib/adb/AdbClient.js';
+import { AdbClient, shellQuote, type AdbShellExecutor, type AdbShellResult } from '../lib/adb/AdbClient.js';
 import { KeyStore } from '../lib/adb/KeyStore.js';
 import {
   DisplayController,
@@ -239,6 +238,33 @@ describe('BaseLedController notify() & state restoration', () => {
 
     await ctrl.destroy();
   });
+
+  it('updates lastNonZeroBrightness via setEffect() and restores baseline when stopEffect() cancels notify()', async () => {
+    const ctrl = new RecordingLedController({ initialState: { on: true, r: 0, g: 128, b: 255, brightness: 90 } });
+    await ctrl.setEffect('solid', { r: 10, g: 20, b: 30, brightness: 40 });
+    await ctrl.setColor(10, 20, 30, 0);
+    await ctrl.setPower(true);
+    assert.equal(ctrl.getState().brightness, 40);
+
+    ctrl.events.length = 0;
+    const notifyPromise = ctrl.notify(255, 0, 0, 5, 500);
+    await new Promise<void>((resolve) => setTimeout(resolve, 25));
+    await ctrl.stopEffect();
+    await notifyPromise;
+
+    assert.equal(ctrl.events[0], 'COLOR:255,0,0@100');
+    assert.equal(ctrl.events[ctrl.events.length - 1], 'COLOR:10,20,30@40');
+    assert.deepEqual(ctrl.getState(), {
+      on: true,
+      r: 10,
+      g: 20,
+      b: 30,
+      brightness: 40,
+      effect: 'solid',
+    });
+
+    await ctrl.destroy();
+  });
 });
 
 describe('KeyStore, shellQuote, and DisplayController parsers', () => {
@@ -329,6 +355,28 @@ describe('KeyStore, shellQuote, and DisplayController parsers', () => {
       'settings put system screen_off_timeout 15000',
       'settings put system screen_off_timeout 300000',
     ]);
+  });
+
+  it('rejects AdbClient command queue overflow cleanly once MAX_QUEUE_SIZE is reached', async () => {
+    const ks = new KeyStore();
+    const client = new AdbClient({
+      host: '127.0.0.1',
+      port: 1,
+      keyStore: ks,
+      connectTimeoutMs: 2000,
+      autoReconnect: false,
+    });
+
+    const pending: Array<Promise<unknown>> = [];
+    // First command starts draining immediately; next 50 fill the queue to MAX_QUEUE_SIZE (50)
+    for (let i = 0; i < 51; i += 1) {
+      pending.push(client.shell('echo test').catch(() => undefined));
+    }
+
+    await assert.rejects(() => client.shell('echo overflow'), /ADB command queue full/);
+
+    await client.destroy();
+    await Promise.all(pending);
   });
 });
 

@@ -412,6 +412,10 @@
       clearError();
 
       var port = parseInt(portInput.value, 10) || 5555;
+      if (!Number.isFinite(port) || port < 1 || port > 65535) {
+        showError(Homey.__('pair.error_invalid_port'));
+        return;
+      }
       var subnet = subnetInput.value.trim();
 
       isScanning = true;

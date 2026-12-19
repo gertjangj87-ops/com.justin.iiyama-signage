@@ -150,4 +150,39 @@ describe('scanLocalNetworkForAdbDevices live TCP probe', () => {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
+
+  it('skips active TCP/ADB probing for already-paired hosts so live ADB sessions are never interrupted', async () => {
+    let incomingConnections = 0;
+    const server = createServer((socket) => {
+      incomingConnections += 1;
+      socket.destroy();
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+    const port = (server.address() as AddressInfo).port;
+
+    try {
+      const ks = new KeyStore();
+      const res = await scanLocalNetworkForAdbDevices({
+        subnet: '127.0.0.1',
+        port,
+        keyStore: ks,
+        pairedHosts: new Set(['127.0.0.1']),
+        pairedDeviceInfo: new Map([
+          ['127.0.0.1', { model: 'TW1625LASC-B3PNR', serial: '1256954710536', androidVersion: '14' }],
+        ]),
+        tcpTimeoutMs: 500,
+        adbTimeoutMs: 800,
+      });
+
+      assert.equal(incomingConnections, 0);
+      assert.equal(res.devices.length, 1);
+      assert.equal(res.devices[0].alreadyPaired, true);
+      assert.equal(res.devices[0].isIiyama, true);
+      assert.equal(res.devices[0].model, 'TW1625LASC-B3PNR');
+      assert.equal(res.devices[0].androidVersion, '14');
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
 });

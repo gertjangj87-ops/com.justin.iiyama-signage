@@ -1,7 +1,7 @@
 {
   "id": "com.justin.iiyama-signage",
   "version": "1.0.0",
-  "compatibility": ">=5.0.0",
+  "compatibility": ">=10.0.0",
   "sdk": 3,
   "platforms": [
     "local"

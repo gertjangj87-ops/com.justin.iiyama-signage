@@ -156,7 +156,7 @@ echo "--- Active camera clients ---"
 dumpsys media.camera | grep -iE "Number of camera|Client Package Name:|Client package:" | head -n 6 || true
 echo "--- v4l2-ctl & Companion ports ---"
 echo "v4l2-ctl: $([ -x /vendor/bin/v4l2-ctl ] && echo /vendor/bin/v4l2-ctl || which v4l2-ctl 2>/dev/null || echo not found)"
-su 0 netstat -tlpn 2>/dev/null | grep -iE "2323|2971|fully|wallpanel" || echo "(no Fully Kiosk/WallPanel port listening)"
+(su 0 netstat -tlpn 2>/dev/null || netstat -tln 2>/dev/null || ss -tln 2>/dev/null || true) | grep -iE "2323|2971|fully|wallpanel" || echo "(no Fully Kiosk/WallPanel port listening)"
 ' || true
 
 echo ""

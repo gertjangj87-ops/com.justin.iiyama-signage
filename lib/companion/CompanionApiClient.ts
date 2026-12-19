@@ -52,6 +52,14 @@ export class CompanionApiClient {
     return this.type;
   }
 
+  private getBaseOrigin(): string {
+    const formattedHost =
+      this.host.includes(':') && !this.host.startsWith('[')
+        ? `[${this.host}]`
+        : this.host;
+    return `http://${formattedHost}:${this.port}`;
+  }
+
   /**
    * Fetch a live webcam JPEG snapshot from Fully Kiosk Browser or WallPanel.
    */
@@ -129,7 +137,7 @@ export class CompanionApiClient {
     if (this.password.length > 0) {
       parts.push(`password=${encodeURIComponent(this.password)}`);
     }
-    return `http://${this.host}:${this.port}/?${parts.join('&')}`;
+    return `${this.getBaseOrigin()}/?${parts.join('&')}`;
   }
 
   private async fetchFullyCamshot(): Promise<Buffer> {
@@ -254,7 +262,7 @@ export class CompanionApiClient {
       headers.Authorization = `Bearer ${this.password}`;
     }
 
-    const res = await fetch(`http://${this.host}:${this.port}/api/command`, {
+    const res = await fetch(`${this.getBaseOrigin()}/api/command`, {
       method: 'POST',
       headers,
       body: JSON.stringify(payload),
@@ -272,7 +280,7 @@ export class CompanionApiClient {
     }
 
     // Try snapshot endpoint first, then extract first JPEG frame from MJPEG stream
-    const snapshotUrl = `http://${this.host}:${this.port}/api/camera/snapshot`;
+    const snapshotUrl = `${this.getBaseOrigin()}/api/camera/snapshot`;
     try {
       const snapRes = await fetch(snapshotUrl, {
         headers,
@@ -289,7 +297,7 @@ export class CompanionApiClient {
       // Fall back to MJPEG stream endpoint
     }
 
-    const streamUrl = `http://${this.host}:${this.port}/api/camera/stream`;
+    const streamUrl = `${this.getBaseOrigin()}/api/camera/stream`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
 
@@ -332,7 +340,7 @@ export class CompanionApiClient {
       headers.Authorization = `Bearer ${this.password}`;
     }
 
-    const res = await fetch(`http://${this.host}:${this.port}/api/state`, {
+    const res = await fetch(`${this.getBaseOrigin()}/api/state`, {
       headers,
       signal: AbortSignal.timeout(this.timeoutMs),
     });

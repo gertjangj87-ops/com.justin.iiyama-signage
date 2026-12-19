@@ -37,8 +37,8 @@
         "nl": "Taalcode (optioneel)"
       },
       "placeholder": {
-        "en": "en-US",
-        "nl": "nl-NL"
+        "en": "en_US",
+        "nl": "nl_NL"
       },
       "required": false
     }

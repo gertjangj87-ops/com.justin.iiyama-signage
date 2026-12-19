@@ -183,8 +183,8 @@
             }
           ],
           "hint": {
-            "en": "Run scripts/probe-device.sh to discover your display's LED interface, then select Sysfs or Custom Command.",
-            "nl": "Draai scripts/probe-device.sh om de LED-interface te ontdekken en kies daarna Sysfs of Aangepast commando."
+            "en": "iiyama / ELC Native (/dev/ledjni) is auto-detected on supported models during pairing. For other models, run scripts/probe-device.sh and select Sysfs or Custom Command.",
+            "nl": "iiyama / ELC Native (/dev/ledjni) wordt automatisch gedetecteerd tijdens het koppelen op ondersteunde modellen. Draai voor andere modellen scripts/probe-device.sh en kies Sysfs of Aangepast commando."
           }
         },
         {

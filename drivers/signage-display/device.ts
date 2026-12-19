@@ -2,9 +2,13 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import Homey from 'homey';
 import type HomeyImage from 'homey/lib/Image';
-import { AdbClient } from '../../lib/adb/AdbClient.js';
+import { AdbClient, validateHost, validatePort } from '../../lib/adb/AdbClient.js';
 import type { KeyStore } from '../../lib/adb/KeyStore.js';
-import { AdbCameraController, CameraBusyError } from '../../lib/camera/AdbCameraController.js';
+import {
+  AdbCameraController,
+  CameraBusyError,
+  validateVideoDevicePath,
+} from '../../lib/camera/AdbCameraController.js';
 import { MotionDetector } from '../../lib/camera/MotionDetector.js';
 import { CompanionApiClient } from '../../lib/companion/CompanionApiClient.js';
 import {
@@ -12,7 +16,7 @@ import {
   type DisplayOrientation,
   validatePackageName,
 } from '../../lib/display/DisplayController.js';
-import { CommandLedController } from '../../lib/led/CommandLedController.js';
+import { CommandLedController, validateCommandTemplate } from '../../lib/led/CommandLedController.js';
 import { DryRunLedController } from '../../lib/led/DryRunLedController.js';
 import { ElcLedJniController } from '../../lib/led/ElcLedJniController.js';
 import type {
@@ -21,7 +25,7 @@ import type {
   LedEffectType,
   LedState,
 } from '../../lib/led/LedController.js';
-import { SysfsLedController } from '../../lib/led/SysfsLedController.js';
+import { SysfsLedController, validateSysfsPath } from '../../lib/led/SysfsLedController.js';
 import {
   clampPercent,
   clampUnit,
@@ -135,9 +139,27 @@ class SignageDisplayDevice extends Homey.Device {
     await this.initializeScreenshotImage();
     await this.initializeWebcamImage();
 
+    if (this.isUninitializing) {
+      return;
+    }
+
     if (!settings.ip) {
       await this.setUnavailable(this.homey.__('device.unavailable_no_ip')).catch(() => undefined);
-      this.ledController = this.createLedController(settings, null);
+      this.ledController = this.createLedControllerSafe(settings, null);
+      return;
+    }
+
+    try {
+      validateHost(settings.ip);
+      validatePort(settings.port);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.error('Invalid persisted ADB endpoint settings:', msg);
+      await this.setUnavailable(msg).catch(() => undefined);
+      this.ledController = new DryRunLedController({
+        initialState: this.getLedStateFromCapabilities(),
+        log: (...args: unknown[]) => this.log(...args),
+      });
       return;
     }
 
@@ -145,13 +167,22 @@ class SignageDisplayDevice extends Homey.Device {
     this.displayController = new DisplayController(client, {
       log: (...args: unknown[]) => this.log(...args),
     });
+
+    let safeCameraDevice = settings.camera_device;
+    try {
+      validateVideoDevicePath(safeCameraDevice);
+    } catch (err) {
+      this.error('Invalid persisted camera_device setting; falling back to auto-detect:', err);
+      safeCameraDevice = '';
+    }
+
     this.cameraController = new AdbCameraController(client, {
-      devicePath: settings.camera_device,
+      devicePath: safeCameraDevice,
       resolution: settings.camera_resolution,
       log: (...args: unknown[]) => this.log(...args),
     });
     this.companionClient = this.createCompanionClient(settings);
-    this.ledController = this.createLedController(settings, client);
+    this.ledController = this.createLedControllerSafe(settings, client);
     client.start();
 
     if (this.canRunPresenceLoop()) {
@@ -168,6 +199,9 @@ class SignageDisplayDevice extends Homey.Device {
     changedKeys: string[];
   }): Promise<string | void> {
     const settings = this.parseSettings(newSettings);
+    // Validate ALL inputs atomically BEFORE mutating currentSettings or destroying live controllers
+    this.validateSettings(settings);
+
     this.currentSettings = settings;
     this.log(`Settings updated: ${changedKeys.join(', ')}`);
 
@@ -342,7 +376,7 @@ class SignageDisplayDevice extends Homey.Device {
       this.companionClient !== null
       && (backend === 'companion_fully'
         || backend === 'companion_wallpanel'
-        || (backend === 'auto' && this.currentSettings.companion_password.length > 0));
+        || this.currentSettings.companion_password.length > 0);
 
     if (useCompanion && this.companionClient) {
       try {
@@ -392,6 +426,35 @@ class SignageDisplayDevice extends Homey.Device {
   public async speakAnnouncement(text: string, locale?: string): Promise<void> {
     const companion = this.requireCompanionClient();
     await companion.speak(text, locale);
+  }
+
+  /**
+   * Temporarily pause active ADB connections/timers while a Homey Repair probe connects
+   * so Android's single-client adbd daemon does not kick the repair probe during authorization.
+   */
+  public async pauseForRepair(): Promise<void> {
+    this.stopPolling();
+    if (!this.usesCompanionOnlyPresence()) {
+      this.stopPresenceLoop();
+    }
+    if (this.adbClient) {
+      await this.adbClient.disconnect().catch(() => undefined);
+    }
+  }
+
+  /**
+   * Resume background ADB reconnection if a Homey Repair probe fails or is cancelled.
+   */
+  public resumeFromRepair(): void {
+    if (this.isUninitializing) {
+      return;
+    }
+    if (this.adbClient) {
+      this.adbClient.start();
+    }
+    if (this.canRunPresenceLoop()) {
+      this.restartPresenceLoop(true);
+    }
   }
 
   /**
@@ -856,6 +919,15 @@ class SignageDisplayDevice extends Homey.Device {
     }
   }
 
+  protected usesCompanionOnlyPresence(): boolean {
+    const backend = this.currentSettings.camera_backend;
+    return (
+      backend === 'companion_fully'
+      || backend === 'companion_wallpanel'
+      || (backend === 'auto' && this.currentSettings.companion_password.length > 0)
+    );
+  }
+
   protected canRunPresenceLoop(): boolean {
     if (
       this.isUninitializing
@@ -864,8 +936,7 @@ class SignageDisplayDevice extends Homey.Device {
     ) {
       return false;
     }
-    const backend = this.currentSettings.camera_backend;
-    if (backend === 'companion_fully' || backend === 'companion_wallpanel') {
+    if (this.usesCompanionOnlyPresence()) {
       return this.companionClient !== null;
     }
     return Boolean(this.adbClient?.isConnected());
@@ -1027,7 +1098,12 @@ class SignageDisplayDevice extends Homey.Device {
     if (!settings.ip) {
       return null;
     }
-    if (settings.camera_backend === 'companion_wallpanel') {
+    const hasPassword = settings.companion_password.length > 0;
+    const isWallPanel =
+      settings.camera_backend === 'companion_wallpanel'
+      || (settings.camera_backend !== 'companion_fully' && hasPassword && settings.companion_port === 2971);
+
+    if (isWallPanel) {
       return new CompanionApiClient({
         type: 'wallpanel',
         host: settings.ip,
@@ -1036,7 +1112,7 @@ class SignageDisplayDevice extends Homey.Device {
         log: (...args: unknown[]) => this.log('[Companion]', ...args),
       });
     }
-    if (settings.camera_backend === 'companion_fully' || settings.camera_backend === 'auto') {
+    if (settings.camera_backend === 'companion_fully' || settings.camera_backend === 'auto' || hasPassword) {
       return new CompanionApiClient({
         type: 'fully',
         host: settings.ip,
@@ -1046,6 +1122,64 @@ class SignageDisplayDevice extends Homey.Device {
       });
     }
     return null;
+  }
+
+  protected validateSettings(settings: SignageDeviceSettings): void {
+    if (settings.ip) {
+      validateHost(settings.ip);
+    }
+    validatePort(settings.port);
+    validatePort(settings.companion_port);
+
+    if (settings.camera_device) {
+      validateVideoDevicePath(settings.camera_device);
+    }
+
+    if (settings.led_backend === 'sysfs') {
+      const r = validateSysfsPath(settings.sysfs_path_r);
+      const g = validateSysfsPath(settings.sysfs_path_g);
+      const b = validateSysfsPath(settings.sysfs_path_b);
+      if (!r && !g && !b) {
+        throw new Error(
+          'Sysfs LED backend requires at least one valid path under /sys/ (sysfs_path_r, sysfs_path_g, or sysfs_path_b).',
+        );
+      }
+    }
+
+    if (settings.led_backend === 'command') {
+      if (settings.cmd_led_on) {
+        validateCommandTemplate(settings.cmd_led_on);
+      }
+      if (settings.cmd_led_off) {
+        validateCommandTemplate(settings.cmd_led_off);
+      }
+      if (settings.cmd_led_rgb) {
+        validateCommandTemplate(settings.cmd_led_rgb);
+      }
+      if (!settings.cmd_led_rgb && (!settings.cmd_led_on || !settings.cmd_led_off)) {
+        throw new Error(
+          'Custom Command LED backend requires cmd_led_rgb (or both cmd_led_on and cmd_led_off).',
+        );
+      }
+    }
+  }
+
+  protected createLedControllerSafe(
+    settings: SignageDeviceSettings,
+    adb: AdbClient | null,
+    previousState?: Partial<LedState>,
+  ): LedController {
+    try {
+      return this.createLedController(settings, adb, previousState);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.error('Invalid persisted LED backend settings; falling back to dryrun:', msg);
+      void this.setWarning(msg).catch(() => undefined);
+      return new DryRunLedController({
+        initialState: previousState ?? this.getLedStateFromCapabilities(),
+        log: (...args: unknown[]) => this.log(...args),
+      });
+    }
   }
 
   protected createLedController(
@@ -1141,11 +1275,10 @@ class SignageDisplayDevice extends Homey.Device {
   }
 
   protected requireCompanionClient(): CompanionApiClient {
-    const backend = this.currentSettings.camera_backend;
     if (!this.companionClient) {
       throw new Error(this.homey.__('device.error_companion_not_configured'));
     }
-    if (backend !== 'companion_wallpanel' && !this.currentSettings.companion_password) {
+    if (this.companionClient.getType() !== 'wallpanel' && !this.currentSettings.companion_password) {
       throw new Error(this.homey.__('device.error_companion_not_configured'));
     }
     return this.companionClient;

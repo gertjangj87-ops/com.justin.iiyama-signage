@@ -422,4 +422,28 @@ describe('CompanionApiClient (Fully Kiosk & WallPanel)', () => {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
+
+  it('brackets IPv6 hosts properly in Companion HTTP URLs', async () => {
+    const server = createServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ screenOn: true, appVersionName: '1.56' }));
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '::1', () => resolve()));
+    const port = (server.address() as AddressInfo).port;
+
+    try {
+      const client = new CompanionApiClient({
+        type: 'fully',
+        host: '::1',
+        port,
+        password: 'pw',
+      });
+      const info = await client.getDeviceInfo();
+      assert.equal(info.screenOn, true);
+      assert.equal(info.appVersion, '1.56');
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
 });

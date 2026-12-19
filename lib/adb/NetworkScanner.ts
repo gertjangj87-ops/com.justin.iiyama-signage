@@ -24,6 +24,13 @@ export interface ScanProgress {
   subnets: string[];
 }
 
+export interface PairedDeviceMetadata {
+  model?: string;
+  serial?: string;
+  androidVersion?: string;
+  manufacturer?: string;
+}
+
 export interface NetworkScanOptions {
   /** ADB TCP port to scan. Default: 5555. */
   port?: number;
@@ -33,9 +40,11 @@ export interface NetworkScanOptions {
   homeyLocalAddress?: string;
   /** Persistent RSA keyStore used to passively recognize already-authorized displays. */
   keyStore: AdbCredentialStore;
-  /** Known already-paired device IPs or serial IDs for UI badging. */
+  /** Known already-paired device IPs or serial IDs for UI badging (and skipping intrusive probing). */
   pairedHosts?: ReadonlySet<string>;
   pairedSerials?: ReadonlySet<string>;
+  /** Optional cached metadata for already-paired hosts so they can be listed without kicking active ADB sessions. */
+  pairedDeviceInfo?: ReadonlyMap<string, PairedDeviceMetadata>;
   /** Concurrent TCP probe limit. Default: 40. */
   concurrency?: number;
   /** TCP connect timeout per host in milliseconds. Default: 450. */
@@ -552,9 +561,34 @@ export async function scanLocalNetworkForAdbDevices(
   const adbTimeoutMs = Math.max(500, Math.min(10000, Math.round(options.adbTimeoutMs ?? 2500)));
   const log = options.log ?? (() => undefined);
 
-  const { hosts, subnets } = buildTargetHosts(options.subnet, options.homeyLocalAddress);
-  if (hosts.length === 0) {
+  const { hosts: allTargetHosts, subnets } = buildTargetHosts(options.subnet, options.homeyLocalAddress);
+  if (allTargetHosts.length === 0) {
     return { devices: [], subnets: [] };
+  }
+
+  // Skip active TCP/ADB probing on already-paired hosts so scanning for a 2nd display never
+  // disconnects an active Homey ADB session on Android's single-client adbd daemon.
+  const discovered: DiscoveredAdbDevice[] = [];
+  const hosts: string[] = [];
+  for (const host of allTargetHosts) {
+    if (options.pairedHosts?.has(host)) {
+      const meta = options.pairedDeviceInfo?.get(host);
+      const pairedDevice: DiscoveredAdbDevice = {
+        host,
+        port,
+        status: 'authorized',
+        manufacturer: meta?.manufacturer,
+        model: meta?.model,
+        serial: meta?.serial,
+        androidVersion: meta?.androidVersion,
+        isIiyama: isLikelyIiyamaDevice(meta?.manufacturer, meta?.model),
+        alreadyPaired: true,
+      };
+      discovered.push(pairedDevice);
+      options.onDeviceFound?.(pairedDevice);
+      continue;
+    }
+    hosts.push(host);
   }
 
   log(`NetworkScanner: scanning ${hosts.length} hosts across [${subnets.join(', ')}] on port ${port}`);
@@ -564,7 +598,7 @@ export async function scanLocalNetworkForAdbDevices(
   let nextIndex = 0;
   const openHosts: string[] = [];
 
-  options.onProgress?.({ scanned: 0, total, found: 0, subnets });
+  options.onProgress?.({ scanned: 0, total, found: discovered.length, subnets });
 
   // Phase 1: Fast bounded-concurrency TCP port scan
   const tcpWorkers = Array.from({ length: Math.min(concurrency, hosts.length) }, async () => {
@@ -580,90 +614,91 @@ export async function scanLocalNetworkForAdbDevices(
 
       scanned += 1;
       if (scanned === total || scanned % 16 === 0) {
-        options.onProgress?.({ scanned, total, found: openHosts.length, subnets });
+        options.onProgress?.({ scanned, total, found: discovered.length + openHosts.length, subnets });
       }
     }
   });
 
   await Promise.all(tcpWorkers);
 
-  if (options.signal?.aborted || openHosts.length === 0) {
+  if (options.signal?.aborted) {
     return { devices: [], subnets };
   }
 
-  log(`NetworkScanner: ${openHosts.length} host(s) with open port ${port}; verifying ADB daemon...`);
+  if (openHosts.length > 0) {
+    log(`NetworkScanner: ${openHosts.length} host(s) with open port ${port}; verifying ADB daemon...`);
 
-  // Phase 2: Passive ADB daemon verification & enrichment (bounded concurrency 6)
-  const discovered: DiscoveredAdbDevice[] = [];
-  let verifyIndex = 0;
+    // Phase 2: Passive ADB daemon verification & enrichment (bounded concurrency 6)
+    let verifyIndex = 0;
 
-  const adbWorkers = Array.from({ length: Math.min(6, openHosts.length) }, async () => {
-    while (verifyIndex < openHosts.length && !options.signal?.aborted) {
-      const idx = verifyIndex;
-      verifyIndex += 1;
-      const host = openHosts[idx];
+    const adbWorkers = Array.from({ length: Math.min(6, openHosts.length) }, async () => {
+      while (verifyIndex < openHosts.length && !options.signal?.aborted) {
+        const idx = verifyIndex;
+        verifyIndex += 1;
+        const host = openHosts[idx];
 
-      const probe = await probeAdbDaemonPassive(
-        host,
-        port,
-        options.keyStore,
-        adbTimeoutMs,
-        options.signal,
-      );
-      if (!probe || options.signal?.aborted) {
-        continue;
-      }
-
-      let manufacturer: string | undefined;
-      let model = probe.bannerModel;
-      let serial: string | undefined;
-      let androidVersion: string | undefined;
-
-      if (probe.status === 'authorized') {
-        // Give Android adbd a brief moment to release the passive probe socket
-        await new Promise<void>((resolve) => {
-          setTimeout(resolve, 120);
-        });
-        if (options.signal?.aborted) {
-          continue;
-        }
-        const details = await enrichAuthorizedDevice(
+        const probe = await probeAdbDaemonPassive(
           host,
           port,
           options.keyStore,
           adbTimeoutMs,
-          log,
+          options.signal,
         );
-        manufacturer = details.manufacturer;
-        model = details.model ?? model;
-        serial = details.serial;
-        androidVersion = details.androidVersion;
+        if (!probe || options.signal?.aborted) {
+          continue;
+        }
+
+        let manufacturer: string | undefined;
+        let model = probe.bannerModel;
+        let serial: string | undefined;
+        let androidVersion: string | undefined;
+
+        if (probe.status === 'authorized') {
+          // Give Android adbd a brief moment to release the passive probe socket
+          await new Promise<void>((resolve) => {
+            setTimeout(resolve, 120);
+          });
+          if (options.signal?.aborted) {
+            continue;
+          }
+          const details = await enrichAuthorizedDevice(
+            host,
+            port,
+            options.keyStore,
+            adbTimeoutMs,
+            log,
+          );
+          manufacturer = details.manufacturer;
+          model = details.model ?? model;
+          serial = details.serial;
+          androidVersion = details.androidVersion;
+        }
+
+        const alreadyPaired = Boolean(
+          options.pairedHosts?.has(host)
+          || (serial && options.pairedSerials?.has(serial)),
+        );
+
+        const device: DiscoveredAdbDevice = {
+          host,
+          port,
+          status: probe.status,
+          manufacturer,
+          model,
+          serial,
+          androidVersion,
+          isIiyama: isLikelyIiyamaDevice(manufacturer, model),
+          alreadyPaired,
+        };
+
+        discovered.push(device);
+        options.onDeviceFound?.(device);
+        options.onProgress?.({ scanned: total, total, found: discovered.length, subnets });
       }
+    });
 
-      const alreadyPaired = Boolean(
-        options.pairedHosts?.has(host)
-        || (serial && options.pairedSerials?.has(serial)),
-      );
-
-      const device: DiscoveredAdbDevice = {
-        host,
-        port,
-        status: probe.status,
-        manufacturer,
-        model,
-        serial,
-        androidVersion,
-        isIiyama: isLikelyIiyamaDevice(manufacturer, model),
-        alreadyPaired,
-      };
-
-      discovered.push(device);
-      options.onDeviceFound?.(device);
-      options.onProgress?.({ scanned: total, total, found: discovered.length, subnets });
-    }
-  });
-
-  await Promise.all(adbWorkers);
+    await Promise.all(adbWorkers);
+  }
 
   // Sort: iiyama first, then authorized, then unpaired, then IP order
   discovered.sort((a, b) => {

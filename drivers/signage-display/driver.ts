@@ -5,6 +5,7 @@ import type { KeyStore } from '../../lib/adb/KeyStore.js';
 import {
   scanLocalNetworkForAdbDevices,
   type DiscoveredAdbDevice,
+  type PairedDeviceMetadata,
   type ScanProgress,
 } from '../../lib/adb/NetworkScanner.js';
 import type { DisplayOrientation } from '../../lib/display/DisplayController.js';
@@ -201,14 +202,23 @@ class SignageDisplayDriver extends Homey.Driver {
 
       const pairedHosts = new Set<string>();
       const pairedSerials = new Set<string>();
+      const pairedDeviceInfo = new Map<string, PairedDeviceMetadata>();
       for (const existing of this.getDevices()) {
         const ip = existing.getSetting('ip');
-        if (typeof ip === 'string' && ip.trim()) {
-          pairedHosts.add(ip.trim());
-        }
         const id = existing.getData()?.id;
+        const modelRaw = existing.getStoreValue('model');
+        const androidRaw = existing.getStoreValue('androidVersion');
         if (typeof id === 'string' && id.trim()) {
           pairedSerials.add(id.trim());
+        }
+        if (typeof ip === 'string' && ip.trim()) {
+          const cleanIp = ip.trim();
+          pairedHosts.add(cleanIp);
+          pairedDeviceInfo.set(cleanIp, {
+            model: typeof modelRaw === 'string' && modelRaw !== 'unknown' ? modelRaw : existing.getName(),
+            serial: typeof id === 'string' ? id.trim() : undefined,
+            androidVersion: typeof androidRaw === 'string' && androidRaw !== 'unknown' ? androidRaw : undefined,
+          });
         }
       }
 
@@ -223,6 +233,7 @@ class SignageDisplayDriver extends Homey.Driver {
           keyStore,
           pairedHosts,
           pairedSerials,
+          pairedDeviceInfo,
           signal: controller.signal,
           onProgress: (progress: ScanProgress) => {
             if (!controller.signal.aborted) {
@@ -423,6 +434,10 @@ class SignageDisplayDriver extends Homey.Driver {
       const app = this.homey.app as unknown as IiyamaSignageApp;
       const keyStore: KeyStore = app.getKeyStore();
 
+      // Pause the device's own AdbClient before probing so Android's single-client adbd
+      // does not kick our repair probe when re-authorizing on the same IP address.
+      await targetDevice.pauseForRepair();
+
       const probeClient = new AdbClient({
         host,
         port,
@@ -442,9 +457,17 @@ class SignageDisplayDriver extends Homey.Driver {
         });
         model = (await probeClient.getProp('ro.product.model')).trim();
         androidVersion = (await probeClient.getProp('ro.build.version.release')).trim();
+      } catch (err) {
+        targetDevice.resumeFromRepair();
+        throw err;
       } finally {
         await probeClient.destroy().catch(() => undefined);
       }
+
+      // Give Android adbd a brief moment to release the repair probe socket before reconnecting
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 150);
+      });
 
       await targetDevice.setSettings({ ip: host, port });
       if (model) {
