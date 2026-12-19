@@ -12,6 +12,8 @@
     "onoff.screen",
     "dim.screen",
     "volume_set",
+    "volume_up",
+    "volume_down",
     "volume_mute",
     "alarm_motion"
   ],
@@ -44,6 +46,18 @@
       "title": {
         "en": "Media Volume",
         "nl": "Mediavolume"
+      }
+    },
+    "volume_up": {
+      "title": {
+        "en": "Volume Up",
+        "nl": "Volume omhoog"
+      }
+    },
+    "volume_down": {
+      "title": {
+        "en": "Volume Down",
+        "nl": "Volume omlaag"
       }
     },
     "volume_mute": {

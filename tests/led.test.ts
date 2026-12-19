@@ -363,6 +363,58 @@ describe('KeyStore, shellQuote, and DisplayController parsers', () => {
     ]);
   });
 
+  it('steps STREAM_MUSIC volume up/down via --adj and falls back deterministically if unsupported', async () => {
+    const commands: string[] = [];
+    let currentRaw = 8;
+    let rejectAdj = false;
+
+    const adb: AdbShellExecutor = {
+      async shell(cmd: string): Promise<AdbShellResult> {
+        commands.push(cmd);
+        if (cmd.includes('--adj raise')) {
+          if (rejectAdj) {
+            return { stdout: 'Error: unknown option --adj', stderr: '', exitCode: 1 };
+          }
+          currentRaw = Math.min(15, currentRaw + 1);
+          return { stdout: '', stderr: '', exitCode: 0 };
+        }
+        if (cmd.includes('--adj lower')) {
+          currentRaw = Math.max(0, currentRaw - 1);
+          return { stdout: '', stderr: '', exitCode: 0 };
+        }
+        const setMatch = cmd.match(/--set (\d+)/);
+        if (setMatch) {
+          currentRaw = Number.parseInt(setMatch[1], 10);
+          return { stdout: '', stderr: '', exitCode: 0 };
+        }
+        if (cmd.includes('--get')) {
+          return { stdout: `[V] volume is ${currentRaw} in range [0..15]\n`, stderr: '', exitCode: 0 };
+        }
+        if (cmd.includes('dumpsys audio')) {
+          return { stdout: '- STREAM_MUSIC:\n   Muted: false\n', stderr: '', exitCode: 0 };
+        }
+        return { stdout: '', stderr: '', exitCode: 0 };
+      },
+      async shellRaw() { return Buffer.alloc(0); },
+      async getProp() { return ''; },
+      async reboot() { return undefined; },
+    };
+
+    const display = new DisplayController(adb);
+    const raised = await display.stepVolume(1);
+    assert.equal(raised?.raw, 9);
+    assert.equal(raised?.muted, false);
+
+    const lowered = await display.stepVolume(-1);
+    assert.equal(lowered?.raw, 8);
+
+    // Simulate ROM without --adj support -> falls back cleanly to --set
+    rejectAdj = true;
+    const fallbackRaised = await display.stepVolume(1);
+    assert.equal(fallbackRaised?.raw, 9);
+    assert.ok(commands.some((c) => c === 'cmd media_session volume --stream 3 --set 9'));
+  });
+
   it('rejects AdbClient command queue overflow cleanly once MAX_QUEUE_SIZE is reached', async () => {
     const ks = new KeyStore();
     const client = new AdbClient({

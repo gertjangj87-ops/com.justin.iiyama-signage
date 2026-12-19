@@ -22,6 +22,7 @@ Een **Homey SDK v3** community-app (TypeScript + Homey Compose) voor het rechtst
   - `onoff.screen` — Scherm aan (`input keyevent 224`) / standby (`input keyevent 223`), gesynchroniseerd via `dumpsys power`.
   - `dim.screen` — Schermhelderheid (`0.0`–`1.0` → `0`–`255` via `settings put system screen_brightness`).
   - `volume_set` — Mediavolume (`0.0`–`1.0` gemapt naar Android `STREAM_MUSIC` min/max).
+  - `volume_up` & `volume_down` — Mediavolume stapsgewijs harder/zachter zetten via directe knoppen of Flows.
   - `volume_mute` — Dempen aan/uit.
 - **Webcam, Aanwezigheid & Diagnostiek:**
   - `alarm_motion` — Bewegings- en aanwezigheidssensor (via Pure ADB V4L2 webcam pixel-diff, Pure ADB scherm/touch-activiteit via `dumpsys power`, of optionele Fully Kiosk / WallPanel Companion HTTP API).

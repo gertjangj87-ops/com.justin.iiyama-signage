@@ -78,6 +78,8 @@ const REQUIRED_CAPABILITIES = [
   'onoff.screen',
   'dim.screen',
   'volume_set',
+  'volume_up',
+  'volume_down',
   'volume_mute',
   'alarm_motion',
 ] as const;
@@ -819,6 +821,24 @@ class SignageDisplayDevice extends Homey.Device {
       SLIDER_DEBOUNCE_MS,
     );
 
+    this.registerCapabilityListener('volume_up', async () => {
+      const display = this.requireDisplayController();
+      const updated = await display.stepVolume(1);
+      if (updated) {
+        await this.syncCapability('volume_set', updated.level);
+        await this.syncCapability('volume_mute', updated.muted);
+      }
+    });
+
+    this.registerCapabilityListener('volume_down', async () => {
+      const display = this.requireDisplayController();
+      const updated = await display.stepVolume(-1);
+      if (updated) {
+        await this.syncCapability('volume_set', updated.level);
+        await this.syncCapability('volume_mute', updated.muted);
+      }
+    });
+
     this.registerCapabilityListener('volume_mute', async (value: boolean) => {
       const display = this.requireDisplayController();
       const muted = Boolean(value);
@@ -1115,9 +1135,21 @@ class SignageDisplayDevice extends Homey.Device {
       return;
     }
 
-    // Also run visual frame-diff on Companion camshot if available
+    // Also run visual frame-diff on Companion camshot if available (sharing in-flight capture)
     try {
-      const jpeg = await this.companionClient.getCamshot();
+      const capture = this.inFlightWebcam ?? this.companionClient.getCamshot();
+      const ownsCapture = this.inFlightWebcam === null;
+      if (ownsCapture) {
+        this.inFlightWebcam = capture;
+      }
+      let jpeg: Buffer;
+      try {
+        jpeg = await capture;
+      } finally {
+        if (ownsCapture && this.inFlightWebcam === capture) {
+          this.inFlightWebcam = null;
+        }
+      }
       this.lastWebcamBuffer = jpeg;
       this.lastWebcamAt = Date.now();
       const evalResult = this.motionDetector.processJpegFrame(jpeg);

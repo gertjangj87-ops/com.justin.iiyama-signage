@@ -285,6 +285,38 @@ export class DisplayController {
   }
 
   /**
+   * Step Android `STREAM_MUSIC` volume up (`+1`) or down (`-1`) by one native hardware increment.
+   * Uses `cmd media_session volume --stream 3 --adj raise|lower` with deterministic fallback.
+   */
+  public async stepVolume(delta: 1 | -1): Promise<VolumeStatus | null> {
+    const adj = delta > 0 ? 'raise' : 'lower';
+    const res = await this.adb.shell(`cmd media_session volume --stream 3 --adj ${adj} 2>&1`);
+    const combined = `${res.stdout}\n${res.stderr}`.trim();
+
+    if (res.exitCode !== 0 || /error:|usage:|unknown option/i.test(combined)) {
+      const current = await this.getVolumeStatus();
+      if (!current) {
+        throw new Error(`Failed to adjust STREAM_MUSIC volume (${adj}): ${combined || 'unknown error'}`);
+      }
+      if (delta > 0 && current.muted) {
+        const audioRes = await this.adb.shell("dumpsys audio | grep -A 4 -E '^- STREAM_MUSIC:' || true");
+        const audioInfo = parseDumpsysAudioMusicSection(audioRes.stdout);
+        if (audioInfo.muted === true) {
+          await this.adb.shell('input keyevent 164').catch(() => undefined);
+        }
+      }
+      const nextRaw = Math.round(clamp(current.raw + delta, current.min, current.max));
+      await this.setRawMusicVolume(nextRaw);
+    }
+
+    const updated = await this.getVolumeStatus().catch(() => null);
+    if (updated && !updated.muted && updated.raw > updated.min) {
+      this.lastUnmutedRawVolume = updated.raw;
+    }
+    return updated;
+  }
+
+  /**
    * Mute or unmute `STREAM_MUSIC` deterministically.
    */
   public async setMute(muted: boolean): Promise<void> {

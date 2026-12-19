@@ -22,6 +22,7 @@ A **Homey Apps SDK v3** community app (TypeScript + Homey Compose) for controlli
   - `onoff.screen` — Display wake (`input keyevent 224`) / standby (`input keyevent 223`), synced via `dumpsys power`.
   - `dim.screen` — Screen brightness (`0.0`–`1.0` mapped to `0`–`255` via `settings put system screen_brightness`).
   - `volume_set` — Media volume (`0.0`–`1.0` mapped to Android `STREAM_MUSIC` min/max).
+  - `volume_up` & `volume_down` — Step media volume up/down by one hardware increment directly from the device buttons or Flows.
   - `volume_mute` — Mute on/off.
 - **Webcam, Presence & Diagnostics:**
   - `alarm_motion` — Motion / presence sensor (via pure ADB V4L2 webcam pixel-diff, pure ADB screen/touch activity from `dumpsys power`, or optional Fully Kiosk Browser / WallPanel Companion HTTP API).
