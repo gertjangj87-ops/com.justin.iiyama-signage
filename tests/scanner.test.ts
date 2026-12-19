@@ -28,7 +28,7 @@ function makeAdbPacket(command: number, arg0: number, arg1: number, payload: Buf
 
 describe('NetworkScanner helpers', () => {
   it('extracts valid IPv4 addresses and ignores invalid strings', () => {
-    assert.equal(extractIpv4('192.168.1.203:80'), '192.168.1.203');
+    assert.equal(extractIpv4('192.168.1.50:80'), '192.168.1.50');
     assert.equal(extractIpv4('http://10.0.0.5:5555'), '10.0.0.5');
     assert.equal(extractIpv4('999.1.1.1'), null);
     assert.equal(extractIpv4(''), null);
@@ -57,9 +57,9 @@ describe('NetworkScanner helpers', () => {
     assert.equal(prefix.hosts.length, 254);
     assert.deepEqual(prefix.subnets, ['10.20.30.0/24']);
 
-    const single = buildTargetHosts('192.168.1.203');
-    assert.deepEqual(single.hosts, ['192.168.1.203']);
-    assert.deepEqual(single.subnets, ['192.168.1.203']);
+    const single = buildTargetHosts('192.168.1.50');
+    assert.deepEqual(single.hosts, ['192.168.1.50']);
+    assert.deepEqual(single.subnets, ['192.168.1.50']);
 
     assert.throws(() => buildTargetHosts('not-a-subnet'), /Invalid subnet format/);
   });
@@ -169,7 +169,7 @@ describe('scanLocalNetworkForAdbDevices live TCP probe', () => {
         keyStore: ks,
         pairedHosts: new Set(['127.0.0.1']),
         pairedDeviceInfo: new Map([
-          ['127.0.0.1', { model: 'TW1625LASC-B3PNR', serial: '1256954710536', androidVersion: '14' }],
+          ['127.0.0.1', { model: 'TW1625LASC-B3PNR', serial: 'SN000123456789', androidVersion: '14' }],
         ]),
         tcpTimeoutMs: 500,
         adbTimeoutMs: 800,

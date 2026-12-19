@@ -178,7 +178,7 @@ export function detectLocalSubnets(
 }
 
 /**
- * Parse a user-supplied subnet or IP input (`192.168.1`, `192.168.1.0/24`, `192.168.1.*`, or `192.168.1.203`)
+ * Parse a user-supplied subnet or IP input (`192.168.1`, `192.168.1.0/24`, `192.168.1.*`, or `192.168.1.50`)
  * into a list of concrete IPv4 target addresses.
  */
 export function buildTargetHosts(
