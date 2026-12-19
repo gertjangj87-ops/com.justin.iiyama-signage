@@ -1,0 +1,21 @@
+{
+  "title": {
+    "en": "Reboot display",
+    "nl": "Herstart scherm"
+  },
+  "titleFormatted": {
+    "en": "Reboot display",
+    "nl": "Herstart scherm"
+  },
+  "hint": {
+    "en": "Reboots the iiyama Android display via ADB.",
+    "nl": "Herstart het iiyama Android-scherm via ADB."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=signage-display"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "title": {
+    "en": "Restart Android app",
+    "nl": "Herstart Android-app"
+  },
+  "titleFormatted": {
+    "en": "Force-stop and restart app [[package_name]]",
+    "nl": "Force-stop en herstart app [[package_name]]"
+  },
+  "hint": {
+    "en": "Force-stops the specified Android app and launches it again.",
+    "nl": "Stopt de opgegeven Android-app geforceerd en start deze opnieuw op."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=signage-display"
+    },
+    {
+      "type": "text",
+      "name": "package_name",
+      "title": {
+        "en": "Package name",
+        "nl": "Package name"
+      },
+      "placeholder": {
+        "en": "com.android.chrome",
+        "nl": "com.android.chrome"
+      }
+    }
+  ]
+}

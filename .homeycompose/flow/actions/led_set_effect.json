@@ -1,0 +1,76 @@
+{
+  "title": {
+    "en": "Set LED ring effect",
+    "nl": "Zet LED-ring effect"
+  },
+  "titleFormatted": {
+    "en": "Set LED ring effect to [[effect]] with color [[color]] (speed [[speed]] ms)",
+    "nl": "Zet LED-ring op [[effect]] met kleur [[color]] (snelheid [[speed]] ms)"
+  },
+  "hint": {
+    "en": "Set the LED ring to solid, blink, or pulse in the chosen color with an optional speed in milliseconds.",
+    "nl": "Zet de LED-ring op vast, knipperen of pulseren in de gekozen kleur met optionele snelheid in milliseconden."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=signage-display"
+    },
+    {
+      "type": "dropdown",
+      "name": "effect",
+      "title": {
+        "en": "Effect",
+        "nl": "Effect"
+      },
+      "values": [
+        {
+          "id": "solid",
+          "title": {
+            "en": "Solid",
+            "nl": "Vast"
+          }
+        },
+        {
+          "id": "blink",
+          "title": {
+            "en": "Blink",
+            "nl": "Knipperen"
+          }
+        },
+        {
+          "id": "pulse",
+          "title": {
+            "en": "Pulse",
+            "nl": "Pulseren"
+          }
+        }
+      ]
+    },
+    {
+      "type": "color",
+      "name": "color",
+      "title": {
+        "en": "Color",
+        "nl": "Kleur"
+      }
+    },
+    {
+      "type": "number",
+      "name": "speed",
+      "title": {
+        "en": "Speed (ms)",
+        "nl": "Snelheid (ms)"
+      },
+      "placeholder": {
+        "en": "500",
+        "nl": "500"
+      },
+      "min": 150,
+      "max": 10000,
+      "step": 50,
+      "required": false
+    }
+  ]
+}

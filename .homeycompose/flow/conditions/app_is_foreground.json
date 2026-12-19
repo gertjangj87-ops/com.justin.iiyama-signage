@@ -1,0 +1,33 @@
+{
+  "title": {
+    "en": "App !{{is|is not}} in foreground",
+    "nl": "App draait !{{op|niet op}} de voorgrond"
+  },
+  "titleFormatted": {
+    "en": "App [[package_name]] !{{is|is not}} in foreground",
+    "nl": "App [[package_name]] draait !{{op|niet op}} de voorgrond"
+  },
+  "hint": {
+    "en": "Checks via ADB whether the specified Android package name is currently the foreground app.",
+    "nl": "Controleert via ADB of de opgegeven Android package name momenteel op de voorgrond draait."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=signage-display"
+    },
+    {
+      "type": "text",
+      "name": "package_name",
+      "title": {
+        "en": "Package name",
+        "nl": "Package name"
+      },
+      "placeholder": {
+        "en": "de.ozerov.fully",
+        "nl": "de.ozerov.fully"
+      }
+    }
+  ]
+}

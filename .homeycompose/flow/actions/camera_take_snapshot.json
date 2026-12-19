@@ -1,0 +1,21 @@
+{
+  "title": {
+    "en": "Update webcam snapshot",
+    "nl": "Werk webcam-snapshot bij"
+  },
+  "titleFormatted": {
+    "en": "Capture new webcam snapshot",
+    "nl": "Maak nieuwe webcam-foto"
+  },
+  "hint": {
+    "en": "Captures a fresh webcam photo via ADB V4L2 or Companion API and updates the webcam image.",
+    "nl": "Maakt een nieuwe webcam-foto via ADB V4L2 of Companion API en werkt de webcam-afbeelding bij."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=signage-display"
+    }
+  ]
+}

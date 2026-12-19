@@ -1,0 +1,484 @@
+{
+  "name": {
+    "en": "iiyama Signage Display",
+    "nl": "iiyama Signage Scherm"
+  },
+  "class": "light",
+  "capabilities": [
+    "onoff",
+    "dim",
+    "light_hue",
+    "light_saturation",
+    "onoff.screen",
+    "dim.screen",
+    "volume_set",
+    "volume_mute",
+    "alarm_motion"
+  ],
+  "capabilitiesOptions": {
+    "onoff": {
+      "title": {
+        "en": "LED Ring",
+        "nl": "LED-ring"
+      }
+    },
+    "dim": {
+      "title": {
+        "en": "LED Ring Brightness",
+        "nl": "LED-ring helderheid"
+      }
+    },
+    "onoff.screen": {
+      "title": {
+        "en": "Screen",
+        "nl": "Scherm"
+      }
+    },
+    "dim.screen": {
+      "title": {
+        "en": "Screen Brightness",
+        "nl": "Schermhelderheid"
+      }
+    },
+    "volume_set": {
+      "title": {
+        "en": "Media Volume",
+        "nl": "Mediavolume"
+      }
+    },
+    "volume_mute": {
+      "title": {
+        "en": "Mute",
+        "nl": "Dempen"
+      }
+    },
+    "alarm_motion": {
+      "title": {
+        "en": "Motion / Presence",
+        "nl": "Beweging / Aanwezigheid"
+      }
+    }
+  },
+  "platforms": [
+    "local"
+  ],
+  "connectivity": [
+    "lan"
+  ],
+  "images": {
+    "small": "/drivers/signage-display/assets/images/small.png",
+    "large": "/drivers/signage-display/assets/images/large.png",
+    "xlarge": "/drivers/signage-display/assets/images/xlarge.png"
+  },
+  "pair": [
+    {
+      "id": "connect"
+    }
+  ],
+  "settings": [
+    {
+      "type": "group",
+      "label": {
+        "en": "ADB Connection",
+        "nl": "ADB-verbinding"
+      },
+      "children": [
+        {
+          "id": "ip",
+          "type": "text",
+          "label": {
+            "en": "IP Address",
+            "nl": "IP-adres"
+          },
+          "value": "",
+          "hint": {
+            "en": "Local IP address or hostname of the iiyama display.",
+            "nl": "Lokaal IP-adres of hostnaam van het iiyama-scherm."
+          }
+        },
+        {
+          "id": "port",
+          "type": "number",
+          "label": {
+            "en": "ADB Port",
+            "nl": "ADB-poort"
+          },
+          "value": 5555,
+          "min": 1,
+          "max": 65535,
+          "hint": {
+            "en": "TCP port for ADB over network (default: 5555).",
+            "nl": "TCP-poort voor ADB over netwerk (standaard: 5555)."
+          }
+        },
+        {
+          "id": "poll_interval",
+          "type": "number",
+          "label": {
+            "en": "Poll Interval",
+            "nl": "Poll-interval"
+          },
+          "value": 30,
+          "min": 10,
+          "max": 300,
+          "units": {
+            "en": "s",
+            "nl": "s"
+          },
+          "hint": {
+            "en": "Interval in seconds to synchronize display status (10 - 300 s).",
+            "nl": "Interval in seconden voor status-synchronisatie (10 - 300 s)."
+          }
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "label": {
+        "en": "LED Ring Backend",
+        "nl": "LED-ring backend"
+      },
+      "children": [
+        {
+          "id": "led_backend",
+          "type": "dropdown",
+          "label": {
+            "en": "LED Control Backend",
+            "nl": "LED-aansturing backend"
+          },
+          "value": "dryrun",
+          "values": [
+            {
+              "id": "dryrun",
+              "label": {
+                "en": "Dry Run (log only)",
+                "nl": "Dry-run (alleen loggen)"
+              }
+            },
+            {
+              "id": "elc_ledjni",
+              "label": {
+                "en": "iiyama / ELC Native (/dev/ledjni)",
+                "nl": "iiyama / ELC Native (/dev/ledjni)"
+              }
+            },
+            {
+              "id": "sysfs",
+              "label": {
+                "en": "Linux Sysfs (/sys/class/leds)",
+                "nl": "Linux Sysfs (/sys/class/leds)"
+              }
+            },
+            {
+              "id": "command",
+              "label": {
+                "en": "Custom ADB Shell Command",
+                "nl": "Aangepast ADB Shell-commando"
+              }
+            }
+          ],
+          "hint": {
+            "en": "Run scripts/probe-device.sh to discover your display's LED interface, then select Sysfs or Custom Command.",
+            "nl": "Draai scripts/probe-device.sh om de LED-interface te ontdekken en kies daarna Sysfs of Aangepast commando."
+          }
+        },
+        {
+          "id": "sysfs_path_r",
+          "type": "text",
+          "label": {
+            "en": "Sysfs Path (Red)",
+            "nl": "Sysfs-pad (Rood)"
+          },
+          "value": "",
+          "hint": {
+            "en": "Example: /sys/class/leds/red/brightness",
+            "nl": "Voorbeeld: /sys/class/leds/red/brightness"
+          }
+        },
+        {
+          "id": "sysfs_path_g",
+          "type": "text",
+          "label": {
+            "en": "Sysfs Path (Green)",
+            "nl": "Sysfs-pad (Groen)"
+          },
+          "value": "",
+          "hint": {
+            "en": "Example: /sys/class/leds/green/brightness",
+            "nl": "Voorbeeld: /sys/class/leds/green/brightness"
+          }
+        },
+        {
+          "id": "sysfs_path_b",
+          "type": "text",
+          "label": {
+            "en": "Sysfs Path (Blue)",
+            "nl": "Sysfs-pad (Blauw)"
+          },
+          "value": "",
+          "hint": {
+            "en": "Example: /sys/class/leds/blue/brightness",
+            "nl": "Voorbeeld: /sys/class/leds/blue/brightness"
+          }
+        },
+        {
+          "id": "cmd_led_on",
+          "type": "text",
+          "label": {
+            "en": "Command: LED On",
+            "nl": "Commando: LED aan"
+          },
+          "value": "",
+          "hint": {
+            "en": "Optional shell template when turning LED on. Placeholders: {r}, {g}, {b}, {hex}, {brightness}.",
+            "nl": "Optioneel shell-template voor LED aan. Placeholders: {r}, {g}, {b}, {hex}, {brightness}."
+          }
+        },
+        {
+          "id": "cmd_led_off",
+          "type": "text",
+          "label": {
+            "en": "Command: LED Off",
+            "nl": "Commando: LED uit"
+          },
+          "value": "",
+          "hint": {
+            "en": "Optional shell template when turning LED off.",
+            "nl": "Optioneel shell-template voor LED uit."
+          }
+        },
+        {
+          "id": "cmd_led_rgb",
+          "type": "text",
+          "label": {
+            "en": "Command: LED Color (RGB)",
+            "nl": "Commando: LED kleur (RGB)"
+          },
+          "value": "",
+          "hint": {
+            "en": "Shell template using {r}, {g}, {b} (0-255), {hex} (RRGGBB), {brightness} (0-100).",
+            "nl": "Shell-template met {r}, {g}, {b} (0-255), {hex} (RRGGBB), {brightness} (0-100)."
+          }
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "label": {
+        "en": "Webcam & Presence (Motion)",
+        "nl": "Webcam & Aanwezigheid (Beweging)"
+      },
+      "children": [
+        {
+          "id": "camera_backend",
+          "type": "dropdown",
+          "label": {
+            "en": "Webcam & Presence Backend",
+            "nl": "Webcam & Aanwezigheid Backend"
+          },
+          "value": "auto",
+          "values": [
+            {
+              "id": "auto",
+              "label": {
+                "en": "Automatic (Companion if configured, else ADB V4L2 + Touch)",
+                "nl": "Automatisch (Companion indien ingesteld, anders ADB V4L2 + Touch)"
+              }
+            },
+            {
+              "id": "adb_v4l2",
+              "label": {
+                "en": "Pure ADB Webcam (V4L2 /dev/video*)",
+                "nl": "Pure ADB Webcam (V4L2 /dev/video*)"
+              }
+            },
+            {
+              "id": "adb_activity",
+              "label": {
+                "en": "Pure ADB Touch/Activity Presence (dumpsys power)",
+                "nl": "Pure ADB Scherm/Touch-aanwezigheid (dumpsys power)"
+              }
+            },
+            {
+              "id": "companion_fully",
+              "label": {
+                "en": "Fully Kiosk Browser HTTP API",
+                "nl": "Fully Kiosk Browser HTTP API"
+              }
+            },
+            {
+              "id": "companion_wallpanel",
+              "label": {
+                "en": "WallPanel HTTP API",
+                "nl": "WallPanel HTTP API"
+              }
+            },
+            {
+              "id": "disabled",
+              "label": {
+                "en": "Disabled",
+                "nl": "Uitgeschakeld"
+              }
+            }
+          ],
+          "hint": {
+            "en": "Note: If Fully Kiosk Browser holds the Android camera lock, configure its Remote Admin password below to avoid EBUSY conflicts.",
+            "nl": "Let op: als Fully Kiosk Browser de camera bezet houdt, vul hieronder het Remote Admin wachtwoord in om EBUSY-conflicten te voorkomen."
+          }
+        },
+        {
+          "id": "camera_device",
+          "type": "text",
+          "label": {
+            "en": "V4L2 Camera Device (optional)",
+            "nl": "V4L2 Camera-apparaat (optioneel)"
+          },
+          "value": "",
+          "hint": {
+            "en": "Leave empty for auto-detection (e.g. /dev/video25 on TW1625LASC).",
+            "nl": "Leeg laten voor automatische detectie (bijv. /dev/video25 op TW1625LASC)."
+          }
+        },
+        {
+          "id": "camera_resolution",
+          "type": "dropdown",
+          "label": {
+            "en": "ADB Webcam Resolution",
+            "nl": "ADB Webcam-resolutie"
+          },
+          "value": "640x480",
+          "values": [
+            {
+              "id": "640x480",
+              "label": {
+                "en": "640x480 (Fast, recommended)",
+                "nl": "640x480 (Snel, aanbevolen)"
+              }
+            },
+            {
+              "id": "1280x720",
+              "label": {
+                "en": "1280x720 (HD)",
+                "nl": "1280x720 (HD)"
+              }
+            },
+            {
+              "id": "1920x1080",
+              "label": {
+                "en": "1920x1080 (Full HD)",
+                "nl": "1920x1080 (Full HD)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "presence_enabled",
+          "type": "checkbox",
+          "label": {
+            "en": "Enable continuous motion / presence detection",
+            "nl": "Continue bewegings-/aanwezigheidsdetectie inschakelen"
+          },
+          "value": false,
+          "hint": {
+            "en": "Periodically checks for motion/presence and updates the alarm_motion sensor.",
+            "nl": "Controleert periodiek op beweging/aanwezigheid en werkt de alarm_motion sensor bij."
+          }
+        },
+        {
+          "id": "presence_interval",
+          "type": "number",
+          "label": {
+            "en": "Motion Check Interval",
+            "nl": "Bewegings-interval"
+          },
+          "value": 5,
+          "min": 2,
+          "max": 60,
+          "units": {
+            "en": "s",
+            "nl": "s"
+          },
+          "hint": {
+            "en": "Seconds between motion/presence checks (2 - 60 s).",
+            "nl": "Seconden tussen bewegings-/aanwezigheidscontroles (2 - 60 s)."
+          }
+        },
+        {
+          "id": "motion_sensitivity",
+          "type": "number",
+          "label": {
+            "en": "Motion Sensitivity",
+            "nl": "Bewegingsgevoeligheid"
+          },
+          "value": 50,
+          "min": 1,
+          "max": 100,
+          "units": {
+            "en": "%",
+            "nl": "%"
+          },
+          "hint": {
+            "en": "1 = only large movement, 100 = very sensitive (default: 50).",
+            "nl": "1 = alleen grote beweging, 100 = zeer gevoelig (standaard: 50)."
+          }
+        },
+        {
+          "id": "motion_cooldown",
+          "type": "number",
+          "label": {
+            "en": "Motion Reset Cooldown",
+            "nl": "Bewegings-cooldown"
+          },
+          "value": 60,
+          "min": 10,
+          "max": 600,
+          "units": {
+            "en": "s",
+            "nl": "s"
+          },
+          "hint": {
+            "en": "Time in seconds before alarm_motion resets to false after the last detected motion.",
+            "nl": "Aantal seconden voordat alarm_motion weer uit gaat na de laatste beweging."
+          }
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "label": {
+        "en": "Companion HTTP API (Optional: Fully Kiosk / WallPanel)",
+        "nl": "Companion HTTP API (Optioneel: Fully Kiosk / WallPanel)"
+      },
+      "children": [
+        {
+          "id": "companion_port",
+          "type": "number",
+          "label": {
+            "en": "Companion Port",
+            "nl": "Companion-poort"
+          },
+          "value": 2323,
+          "min": 1,
+          "max": 65535,
+          "hint": {
+            "en": "Default: 2323 for Fully Kiosk Browser, 2971 for WallPanel.",
+            "nl": "Standaard: 2323 voor Fully Kiosk Browser, 2971 voor WallPanel."
+          }
+        },
+        {
+          "id": "companion_password",
+          "type": "password",
+          "label": {
+            "en": "Companion Password",
+            "nl": "Companion-wachtwoord"
+          },
+          "value": "",
+          "hint": {
+            "en": "Remote Admin password configured in Fully Kiosk Browser (or bearer token for WallPanel).",
+            "nl": "Remote Admin wachtwoord ingesteld in Fully Kiosk Browser (of bearer token voor WallPanel)."
+          }
+        }
+      ]
+    }
+  ]
+}

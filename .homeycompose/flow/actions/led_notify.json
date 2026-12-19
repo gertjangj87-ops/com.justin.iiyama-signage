@@ -1,0 +1,60 @@
+{
+  "title": {
+    "en": "Flash LED ring notification",
+    "nl": "LED-ring notificatie knipperen"
+  },
+  "titleFormatted": {
+    "en": "Flash LED ring in [[color]] [[count]] times ([[duration]] ms)",
+    "nl": "Laat LED-ring [[count]] keer knipperen in [[color]] ([[duration]] ms)"
+  },
+  "hint": {
+    "en": "Briefly flashes the LED ring in the chosen color and restores the previous power, color, brightness, and effect state.",
+    "nl": "Laat de LED-ring kort knipperen in de gekozen kleur en herstelt daarna de vorige status."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=signage-display"
+    },
+    {
+      "type": "color",
+      "name": "color",
+      "title": {
+        "en": "Color",
+        "nl": "Kleur"
+      }
+    },
+    {
+      "type": "number",
+      "name": "count",
+      "title": {
+        "en": "Flash count",
+        "nl": "Aantal keer"
+      },
+      "placeholder": {
+        "en": "3",
+        "nl": "3"
+      },
+      "min": 1,
+      "max": 20,
+      "step": 1
+    },
+    {
+      "type": "number",
+      "name": "duration",
+      "title": {
+        "en": "Duration per flash (ms)",
+        "nl": "Duur per knipper (ms)"
+      },
+      "placeholder": {
+        "en": "300",
+        "nl": "300"
+      },
+      "min": 100,
+      "max": 5000,
+      "step": 50,
+      "required": false
+    }
+  ]
+}

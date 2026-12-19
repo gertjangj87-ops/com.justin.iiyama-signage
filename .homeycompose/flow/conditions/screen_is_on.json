@@ -1,0 +1,21 @@
+{
+  "title": {
+    "en": "Display screen is !{{on|off}}",
+    "nl": "Scherm staat !{{aan|uit}}"
+  },
+  "titleFormatted": {
+    "en": "Display screen is !{{on|off}}",
+    "nl": "Scherm staat !{{aan|uit}}"
+  },
+  "hint": {
+    "en": "Checks whether the display screen (onoff.screen) is currently turned on.",
+    "nl": "Controleert of het beeldscherm (onoff.screen) momenteel aan staat."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=signage-display"
+    }
+  ]
+}

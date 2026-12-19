@@ -1,0 +1,11 @@
+.git/
+.github/
+.gitignore
+.test-dist/
+tests/
+scripts/
+tsconfig.json
+tsconfig.test.json
+*.ts
+!*.d.ts
+README.md

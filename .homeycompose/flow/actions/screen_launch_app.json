@@ -1,0 +1,33 @@
+{
+  "title": {
+    "en": "Launch Android app",
+    "nl": "Start Android-app"
+  },
+  "titleFormatted": {
+    "en": "Launch app [[package_name]]",
+    "nl": "Open app [[package_name]]"
+  },
+  "hint": {
+    "en": "Opens an installed Android app using its package name (e.g. com.android.chrome).",
+    "nl": "Opent een geïnstalleerde Android-app op basis van package name (bijv. com.android.chrome)."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=signage-display"
+    },
+    {
+      "type": "text",
+      "name": "package_name",
+      "title": {
+        "en": "Package name",
+        "nl": "Package name"
+      },
+      "placeholder": {
+        "en": "com.android.chrome",
+        "nl": "com.android.chrome"
+      }
+    }
+  ]
+}

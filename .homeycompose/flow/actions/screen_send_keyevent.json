@@ -1,0 +1,36 @@
+{
+  "title": {
+    "en": "Send Android keyevent",
+    "nl": "Stuur Android-toetscommando"
+  },
+  "titleFormatted": {
+    "en": "Send keyevent [[keycode]]",
+    "nl": "Stuur keyevent [[keycode]]"
+  },
+  "hint": {
+    "en": "Sends an Android keycode via ADB (e.g. 3=Home, 4=Back, 24=Vol+, 25=Vol-, 85=Play/Pause).",
+    "nl": "Stuurt een Android keycode via ADB (bijv. 3=Home, 4=Terug, 24=Vol+, 25=Vol-, 85=Play/Pauze)."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=signage-display"
+    },
+    {
+      "type": "number",
+      "name": "keycode",
+      "title": {
+        "en": "Keycode",
+        "nl": "Keycode"
+      },
+      "placeholder": {
+        "en": "3",
+        "nl": "3"
+      },
+      "min": 0,
+      "max": 400,
+      "step": 1
+    }
+  ]
+}

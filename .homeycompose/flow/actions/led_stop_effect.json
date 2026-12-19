@@ -1,0 +1,21 @@
+{
+  "title": {
+    "en": "Stop LED ring effect",
+    "nl": "Stop LED-ring effect"
+  },
+  "titleFormatted": {
+    "en": "Stop active LED ring effect",
+    "nl": "Stop actief LED-ring effect"
+  },
+  "hint": {
+    "en": "Stops an active blink or pulse effect and returns the LED ring to a solid color.",
+    "nl": "Stopt een lopend knipper- of pulse-effect en zet de LED-ring terug op een vaste kleur."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=signage-display"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "title": {
+    "en": "Update screenshot image",
+    "nl": "Werk screenshot-afbeelding bij"
+  },
+  "titleFormatted": {
+    "en": "Update display screenshot",
+    "nl": "Werk schermopname bij"
+  },
+  "hint": {
+    "en": "Captures a fresh on-demand screenshot via ADB (screencap -p) and updates the device image.",
+    "nl": "Maakt op aanvraag een nieuwe screenshot via ADB (screencap -p) en werkt de apparaat-afbeelding bij."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=signage-display"
+    }
+  ]
+}

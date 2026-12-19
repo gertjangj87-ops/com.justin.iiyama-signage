@@ -1,0 +1,33 @@
+{
+  "title": {
+    "en": "Open URL on display",
+    "nl": "Open URL op scherm"
+  },
+  "titleFormatted": {
+    "en": "Open URL [[url]]",
+    "nl": "Open URL [[url]]"
+  },
+  "hint": {
+    "en": "Opens an http:// or https:// URL on the signage display.",
+    "nl": "Opent een http:// of https:// URL op het signage-scherm."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=signage-display"
+    },
+    {
+      "type": "text",
+      "name": "url",
+      "title": {
+        "en": "URL",
+        "nl": "URL"
+      },
+      "placeholder": {
+        "en": "https://example.com",
+        "nl": "https://example.com"
+      }
+    }
+  ]
+}

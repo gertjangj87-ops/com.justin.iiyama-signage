@@ -1,0 +1,40 @@
+{
+  "pair": {
+    "title": "Verbinden met iiyama Signage-scherm",
+    "subtitle": "Scan het lokale netwerk automatisch of voer het IP-adres handmatig in.",
+    "scan_section_title": "Automatisch netwerk scannen",
+    "scan_button": "Scan netwerk",
+    "rescan_button": "Opnieuw scannen",
+    "scanning_button": "Scannen...",
+    "scan_subnet_label": "Subnet (optioneel, leeg = automatisch)",
+    "scan_subnet_placeholder": "bijv. 192.168.1.0/24",
+    "scan_progress": "Scannen van __subnets__ (__scanned__/__total__)...",
+    "scan_complete_found": "__count__ geschikt(e) ADB-appara(a)t(en) gevonden in __subnets__.",
+    "scan_complete_empty": "Geen ADB-schermen gevonden in __subnets__. Controleer of ADB over netwerk (poort __port__) aan staat, of vul het IP-adres hieronder handmatig in.",
+    "scan_error": "Netwerkscan mislukt.",
+    "device_unknown_adb": "Android ADB-scherm",
+    "badge_iiyama": "iiyama",
+    "badge_authorized": "Geautoriseerd",
+    "badge_unauthorized": "Autorisatie vereist",
+    "badge_paired": "Al gekoppeld",
+    "select_button": "Toevoegen",
+    "manual_section_title": "Handmatig verbinden",
+    "ip_label": "IP-adres",
+    "ip_placeholder": "192.168.1.50",
+    "port_label": "ADB-poort",
+    "name_label": "Naam (optioneel)",
+    "name_placeholder": "bijv. Receptie Scherm",
+    "connect_button": "Verbinden & Toevoegen",
+    "connecting": "Verbinden via ADB...",
+    "auth_notice": "Kijk op het iiyama-scherm en tik op 'Altijd toestaan' bij de melding voor USB-foutopsporing.",
+    "error_invalid_ip": "Voer een geldig IP-adres of hostnaam in.",
+    "error_invalid_port": "Poort moet een getal tussen 1 en 65535 zijn.",
+    "error_connect_failed": "Kan geen ADB-verbinding maken met het scherm."
+  },
+  "device": {
+    "unavailable_disconnected": "ADB-verbinding verbroken. Opnieuw verbinden...",
+    "unavailable_no_ip": "Geen IP-adres ingesteld in de apparaatinstellingen.",
+    "screenshot_title": "Schermopname",
+    "webcam_title": "Webcam-foto"
+  }
+}

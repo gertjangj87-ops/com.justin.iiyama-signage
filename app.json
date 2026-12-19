@@ -1,0 +1,969 @@
+{
+  "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
+  "id": "com.justin.iiyama-signage",
+  "version": "1.0.0",
+  "compatibility": ">=5.0.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "iiyama Digital Signage",
+    "nl": "iiyama Digital Signage"
+  },
+  "description": {
+    "en": "Control iiyama Android 14 Digital Signage displays and their LED ring directly over ADB TCP/IP.",
+    "nl": "Bestuur iiyama Android 14 Digital Signage schermen en de ingebouwde LED-ring direct via ADB TCP/IP."
+  },
+  "category": [
+    "lights",
+    "video"
+  ],
+  "permissions": [],
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "brandColor": "#0054A6",
+  "author": {
+    "name": "Justin"
+  },
+  "source": "https://github.com/gertjangj87-ops/com.justin.iiyama-signage",
+  "flow": {
+    "conditions": [
+      {
+        "title": {
+          "en": "App !{{is|is not}} in foreground",
+          "nl": "App draait !{{op|niet op}} de voorgrond"
+        },
+        "titleFormatted": {
+          "en": "App [[package_name]] !{{is|is not}} in foreground",
+          "nl": "App [[package_name]] draait !{{op|niet op}} de voorgrond"
+        },
+        "hint": {
+          "en": "Checks via ADB whether the specified Android package name is currently the foreground app.",
+          "nl": "Controleert via ADB of de opgegeven Android package name momenteel op de voorgrond draait."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          },
+          {
+            "type": "text",
+            "name": "package_name",
+            "title": {
+              "en": "Package name",
+              "nl": "Package name"
+            },
+            "placeholder": {
+              "en": "de.ozerov.fully",
+              "nl": "de.ozerov.fully"
+            }
+          }
+        ],
+        "id": "app_is_foreground"
+      },
+      {
+        "title": {
+          "en": "Motion / presence !{{is|is not}} detected",
+          "nl": "Beweging / aanwezigheid !{{is|is niet}} gedetecteerd"
+        },
+        "titleFormatted": {
+          "en": "Motion / presence !{{is|is not}} detected",
+          "nl": "Beweging / aanwezigheid !{{is|is niet}} gedetecteerd"
+        },
+        "hint": {
+          "en": "Checks whether motion or presence (alarm_motion) is currently active on the display.",
+          "nl": "Controleert of beweging of aanwezigheid (alarm_motion) momenteel actief is op het scherm."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          }
+        ],
+        "id": "motion_is_detected"
+      },
+      {
+        "title": {
+          "en": "Display screen is !{{on|off}}",
+          "nl": "Scherm staat !{{aan|uit}}"
+        },
+        "titleFormatted": {
+          "en": "Display screen is !{{on|off}}",
+          "nl": "Scherm staat !{{aan|uit}}"
+        },
+        "hint": {
+          "en": "Checks whether the display screen (onoff.screen) is currently turned on.",
+          "nl": "Controleert of het beeldscherm (onoff.screen) momenteel aan staat."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          }
+        ],
+        "id": "screen_is_on"
+      }
+    ],
+    "actions": [
+      {
+        "title": {
+          "en": "Update webcam snapshot",
+          "nl": "Werk webcam-snapshot bij"
+        },
+        "titleFormatted": {
+          "en": "Capture new webcam snapshot",
+          "nl": "Maak nieuwe webcam-foto"
+        },
+        "hint": {
+          "en": "Captures a fresh webcam photo via ADB V4L2 or Companion API and updates the webcam image.",
+          "nl": "Maakt een nieuwe webcam-foto via ADB V4L2 of Companion API en werkt de webcam-afbeelding bij."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          }
+        ],
+        "id": "camera_take_snapshot"
+      },
+      {
+        "title": {
+          "en": "Flash LED ring notification",
+          "nl": "LED-ring notificatie knipperen"
+        },
+        "titleFormatted": {
+          "en": "Flash LED ring in [[color]] [[count]] times ([[duration]] ms)",
+          "nl": "Laat LED-ring [[count]] keer knipperen in [[color]] ([[duration]] ms)"
+        },
+        "hint": {
+          "en": "Briefly flashes the LED ring in the chosen color and restores the previous power, color, brightness, and effect state.",
+          "nl": "Laat de LED-ring kort knipperen in de gekozen kleur en herstelt daarna de vorige status."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          },
+          {
+            "type": "color",
+            "name": "color",
+            "title": {
+              "en": "Color",
+              "nl": "Kleur"
+            }
+          },
+          {
+            "type": "number",
+            "name": "count",
+            "title": {
+              "en": "Flash count",
+              "nl": "Aantal keer"
+            },
+            "placeholder": {
+              "en": "3",
+              "nl": "3"
+            },
+            "min": 1,
+            "max": 20,
+            "step": 1
+          },
+          {
+            "type": "number",
+            "name": "duration",
+            "title": {
+              "en": "Duration per flash (ms)",
+              "nl": "Duur per knipper (ms)"
+            },
+            "placeholder": {
+              "en": "300",
+              "nl": "300"
+            },
+            "min": 100,
+            "max": 5000,
+            "step": 50,
+            "required": false
+          }
+        ],
+        "id": "led_notify"
+      },
+      {
+        "title": {
+          "en": "Set LED ring effect",
+          "nl": "Zet LED-ring effect"
+        },
+        "titleFormatted": {
+          "en": "Set LED ring effect to [[effect]] with color [[color]] (speed [[speed]] ms)",
+          "nl": "Zet LED-ring op [[effect]] met kleur [[color]] (snelheid [[speed]] ms)"
+        },
+        "hint": {
+          "en": "Set the LED ring to solid, blink, or pulse in the chosen color with an optional speed in milliseconds.",
+          "nl": "Zet de LED-ring op vast, knipperen of pulseren in de gekozen kleur met optionele snelheid in milliseconden."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          },
+          {
+            "type": "dropdown",
+            "name": "effect",
+            "title": {
+              "en": "Effect",
+              "nl": "Effect"
+            },
+            "values": [
+              {
+                "id": "solid",
+                "title": {
+                  "en": "Solid",
+                  "nl": "Vast"
+                }
+              },
+              {
+                "id": "blink",
+                "title": {
+                  "en": "Blink",
+                  "nl": "Knipperen"
+                }
+              },
+              {
+                "id": "pulse",
+                "title": {
+                  "en": "Pulse",
+                  "nl": "Pulseren"
+                }
+              }
+            ]
+          },
+          {
+            "type": "color",
+            "name": "color",
+            "title": {
+              "en": "Color",
+              "nl": "Kleur"
+            }
+          },
+          {
+            "type": "number",
+            "name": "speed",
+            "title": {
+              "en": "Speed (ms)",
+              "nl": "Snelheid (ms)"
+            },
+            "placeholder": {
+              "en": "500",
+              "nl": "500"
+            },
+            "min": 150,
+            "max": 10000,
+            "step": 50,
+            "required": false
+          }
+        ],
+        "id": "led_set_effect"
+      },
+      {
+        "title": {
+          "en": "Stop LED ring effect",
+          "nl": "Stop LED-ring effect"
+        },
+        "titleFormatted": {
+          "en": "Stop active LED ring effect",
+          "nl": "Stop actief LED-ring effect"
+        },
+        "hint": {
+          "en": "Stops an active blink or pulse effect and returns the LED ring to a solid color.",
+          "nl": "Stopt een lopend knipper- of pulse-effect en zet de LED-ring terug op een vaste kleur."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          }
+        ],
+        "id": "led_stop_effect"
+      },
+      {
+        "title": {
+          "en": "Launch Android app",
+          "nl": "Start Android-app"
+        },
+        "titleFormatted": {
+          "en": "Launch app [[package_name]]",
+          "nl": "Open app [[package_name]]"
+        },
+        "hint": {
+          "en": "Opens an installed Android app using its package name (e.g. com.android.chrome).",
+          "nl": "Opent een geïnstalleerde Android-app op basis van package name (bijv. com.android.chrome)."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          },
+          {
+            "type": "text",
+            "name": "package_name",
+            "title": {
+              "en": "Package name",
+              "nl": "Package name"
+            },
+            "placeholder": {
+              "en": "com.android.chrome",
+              "nl": "com.android.chrome"
+            }
+          }
+        ],
+        "id": "screen_launch_app"
+      },
+      {
+        "title": {
+          "en": "Open URL on display",
+          "nl": "Open URL op scherm"
+        },
+        "titleFormatted": {
+          "en": "Open URL [[url]]",
+          "nl": "Open URL [[url]]"
+        },
+        "hint": {
+          "en": "Opens an http:// or https:// URL on the signage display.",
+          "nl": "Opent een http:// of https:// URL op het signage-scherm."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          },
+          {
+            "type": "text",
+            "name": "url",
+            "title": {
+              "en": "URL",
+              "nl": "URL"
+            },
+            "placeholder": {
+              "en": "https://example.com",
+              "nl": "https://example.com"
+            }
+          }
+        ],
+        "id": "screen_open_url"
+      },
+      {
+        "title": {
+          "en": "Reboot display",
+          "nl": "Herstart scherm"
+        },
+        "titleFormatted": {
+          "en": "Reboot display",
+          "nl": "Herstart scherm"
+        },
+        "hint": {
+          "en": "Reboots the iiyama Android display via ADB.",
+          "nl": "Herstart het iiyama Android-scherm via ADB."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          }
+        ],
+        "id": "screen_reboot"
+      },
+      {
+        "title": {
+          "en": "Restart Android app",
+          "nl": "Herstart Android-app"
+        },
+        "titleFormatted": {
+          "en": "Force-stop and restart app [[package_name]]",
+          "nl": "Force-stop en herstart app [[package_name]]"
+        },
+        "hint": {
+          "en": "Force-stops the specified Android app and launches it again.",
+          "nl": "Stopt de opgegeven Android-app geforceerd en start deze opnieuw op."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          },
+          {
+            "type": "text",
+            "name": "package_name",
+            "title": {
+              "en": "Package name",
+              "nl": "Package name"
+            },
+            "placeholder": {
+              "en": "com.android.chrome",
+              "nl": "com.android.chrome"
+            }
+          }
+        ],
+        "id": "screen_restart_app"
+      },
+      {
+        "title": {
+          "en": "Send Android keyevent",
+          "nl": "Stuur Android-toetscommando"
+        },
+        "titleFormatted": {
+          "en": "Send keyevent [[keycode]]",
+          "nl": "Stuur keyevent [[keycode]]"
+        },
+        "hint": {
+          "en": "Sends an Android keycode via ADB (e.g. 3=Home, 4=Back, 24=Vol+, 25=Vol-, 85=Play/Pause).",
+          "nl": "Stuurt een Android keycode via ADB (bijv. 3=Home, 4=Terug, 24=Vol+, 25=Vol-, 85=Play/Pauze)."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          },
+          {
+            "type": "number",
+            "name": "keycode",
+            "title": {
+              "en": "Keycode",
+              "nl": "Keycode"
+            },
+            "placeholder": {
+              "en": "3",
+              "nl": "3"
+            },
+            "min": 0,
+            "max": 400,
+            "step": 1
+          }
+        ],
+        "id": "screen_send_keyevent"
+      },
+      {
+        "title": {
+          "en": "Update screenshot image",
+          "nl": "Werk screenshot-afbeelding bij"
+        },
+        "titleFormatted": {
+          "en": "Update display screenshot",
+          "nl": "Werk schermopname bij"
+        },
+        "hint": {
+          "en": "Captures a fresh on-demand screenshot via ADB (screencap -p) and updates the device image.",
+          "nl": "Maakt op aanvraag een nieuwe screenshot via ADB (screencap -p) en werkt de apparaat-afbeelding bij."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          }
+        ],
+        "id": "screen_take_screenshot"
+      }
+    ]
+  },
+  "drivers": [
+    {
+      "name": {
+        "en": "iiyama Signage Display",
+        "nl": "iiyama Signage Scherm"
+      },
+      "class": "light",
+      "capabilities": [
+        "onoff",
+        "dim",
+        "light_hue",
+        "light_saturation",
+        "onoff.screen",
+        "dim.screen",
+        "volume_set",
+        "volume_mute",
+        "alarm_motion"
+      ],
+      "capabilitiesOptions": {
+        "onoff": {
+          "title": {
+            "en": "LED Ring",
+            "nl": "LED-ring"
+          }
+        },
+        "dim": {
+          "title": {
+            "en": "LED Ring Brightness",
+            "nl": "LED-ring helderheid"
+          }
+        },
+        "onoff.screen": {
+          "title": {
+            "en": "Screen",
+            "nl": "Scherm"
+          }
+        },
+        "dim.screen": {
+          "title": {
+            "en": "Screen Brightness",
+            "nl": "Schermhelderheid"
+          }
+        },
+        "volume_set": {
+          "title": {
+            "en": "Media Volume",
+            "nl": "Mediavolume"
+          }
+        },
+        "volume_mute": {
+          "title": {
+            "en": "Mute",
+            "nl": "Dempen"
+          }
+        },
+        "alarm_motion": {
+          "title": {
+            "en": "Motion / Presence",
+            "nl": "Beweging / Aanwezigheid"
+          }
+        }
+      },
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan"
+      ],
+      "images": {
+        "small": "/drivers/signage-display/assets/images/small.png",
+        "large": "/drivers/signage-display/assets/images/large.png",
+        "xlarge": "/drivers/signage-display/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "connect"
+        }
+      ],
+      "settings": [
+        {
+          "type": "group",
+          "label": {
+            "en": "ADB Connection",
+            "nl": "ADB-verbinding"
+          },
+          "children": [
+            {
+              "id": "ip",
+              "type": "text",
+              "label": {
+                "en": "IP Address",
+                "nl": "IP-adres"
+              },
+              "value": "",
+              "hint": {
+                "en": "Local IP address or hostname of the iiyama display.",
+                "nl": "Lokaal IP-adres of hostnaam van het iiyama-scherm."
+              }
+            },
+            {
+              "id": "port",
+              "type": "number",
+              "label": {
+                "en": "ADB Port",
+                "nl": "ADB-poort"
+              },
+              "value": 5555,
+              "min": 1,
+              "max": 65535,
+              "hint": {
+                "en": "TCP port for ADB over network (default: 5555).",
+                "nl": "TCP-poort voor ADB over netwerk (standaard: 5555)."
+              }
+            },
+            {
+              "id": "poll_interval",
+              "type": "number",
+              "label": {
+                "en": "Poll Interval",
+                "nl": "Poll-interval"
+              },
+              "value": 30,
+              "min": 10,
+              "max": 300,
+              "units": {
+                "en": "s",
+                "nl": "s"
+              },
+              "hint": {
+                "en": "Interval in seconds to synchronize display status (10 - 300 s).",
+                "nl": "Interval in seconden voor status-synchronisatie (10 - 300 s)."
+              }
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": {
+            "en": "LED Ring Backend",
+            "nl": "LED-ring backend"
+          },
+          "children": [
+            {
+              "id": "led_backend",
+              "type": "dropdown",
+              "label": {
+                "en": "LED Control Backend",
+                "nl": "LED-aansturing backend"
+              },
+              "value": "dryrun",
+              "values": [
+                {
+                  "id": "dryrun",
+                  "label": {
+                    "en": "Dry Run (log only)",
+                    "nl": "Dry-run (alleen loggen)"
+                  }
+                },
+                {
+                  "id": "elc_ledjni",
+                  "label": {
+                    "en": "iiyama / ELC Native (/dev/ledjni)",
+                    "nl": "iiyama / ELC Native (/dev/ledjni)"
+                  }
+                },
+                {
+                  "id": "sysfs",
+                  "label": {
+                    "en": "Linux Sysfs (/sys/class/leds)",
+                    "nl": "Linux Sysfs (/sys/class/leds)"
+                  }
+                },
+                {
+                  "id": "command",
+                  "label": {
+                    "en": "Custom ADB Shell Command",
+                    "nl": "Aangepast ADB Shell-commando"
+                  }
+                }
+              ],
+              "hint": {
+                "en": "Run scripts/probe-device.sh to discover your display's LED interface, then select Sysfs or Custom Command.",
+                "nl": "Draai scripts/probe-device.sh om de LED-interface te ontdekken en kies daarna Sysfs of Aangepast commando."
+              }
+            },
+            {
+              "id": "sysfs_path_r",
+              "type": "text",
+              "label": {
+                "en": "Sysfs Path (Red)",
+                "nl": "Sysfs-pad (Rood)"
+              },
+              "value": "",
+              "hint": {
+                "en": "Example: /sys/class/leds/red/brightness",
+                "nl": "Voorbeeld: /sys/class/leds/red/brightness"
+              }
+            },
+            {
+              "id": "sysfs_path_g",
+              "type": "text",
+              "label": {
+                "en": "Sysfs Path (Green)",
+                "nl": "Sysfs-pad (Groen)"
+              },
+              "value": "",
+              "hint": {
+                "en": "Example: /sys/class/leds/green/brightness",
+                "nl": "Voorbeeld: /sys/class/leds/green/brightness"
+              }
+            },
+            {
+              "id": "sysfs_path_b",
+              "type": "text",
+              "label": {
+                "en": "Sysfs Path (Blue)",
+                "nl": "Sysfs-pad (Blauw)"
+              },
+              "value": "",
+              "hint": {
+                "en": "Example: /sys/class/leds/blue/brightness",
+                "nl": "Voorbeeld: /sys/class/leds/blue/brightness"
+              }
+            },
+            {
+              "id": "cmd_led_on",
+              "type": "text",
+              "label": {
+                "en": "Command: LED On",
+                "nl": "Commando: LED aan"
+              },
+              "value": "",
+              "hint": {
+                "en": "Optional shell template when turning LED on. Placeholders: {r}, {g}, {b}, {hex}, {brightness}.",
+                "nl": "Optioneel shell-template voor LED aan. Placeholders: {r}, {g}, {b}, {hex}, {brightness}."
+              }
+            },
+            {
+              "id": "cmd_led_off",
+              "type": "text",
+              "label": {
+                "en": "Command: LED Off",
+                "nl": "Commando: LED uit"
+              },
+              "value": "",
+              "hint": {
+                "en": "Optional shell template when turning LED off.",
+                "nl": "Optioneel shell-template voor LED uit."
+              }
+            },
+            {
+              "id": "cmd_led_rgb",
+              "type": "text",
+              "label": {
+                "en": "Command: LED Color (RGB)",
+                "nl": "Commando: LED kleur (RGB)"
+              },
+              "value": "",
+              "hint": {
+                "en": "Shell template using {r}, {g}, {b} (0-255), {hex} (RRGGBB), {brightness} (0-100).",
+                "nl": "Shell-template met {r}, {g}, {b} (0-255), {hex} (RRGGBB), {brightness} (0-100)."
+              }
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": {
+            "en": "Webcam & Presence (Motion)",
+            "nl": "Webcam & Aanwezigheid (Beweging)"
+          },
+          "children": [
+            {
+              "id": "camera_backend",
+              "type": "dropdown",
+              "label": {
+                "en": "Webcam & Presence Backend",
+                "nl": "Webcam & Aanwezigheid Backend"
+              },
+              "value": "auto",
+              "values": [
+                {
+                  "id": "auto",
+                  "label": {
+                    "en": "Automatic (Companion if configured, else ADB V4L2 + Touch)",
+                    "nl": "Automatisch (Companion indien ingesteld, anders ADB V4L2 + Touch)"
+                  }
+                },
+                {
+                  "id": "adb_v4l2",
+                  "label": {
+                    "en": "Pure ADB Webcam (V4L2 /dev/video*)",
+                    "nl": "Pure ADB Webcam (V4L2 /dev/video*)"
+                  }
+                },
+                {
+                  "id": "adb_activity",
+                  "label": {
+                    "en": "Pure ADB Touch/Activity Presence (dumpsys power)",
+                    "nl": "Pure ADB Scherm/Touch-aanwezigheid (dumpsys power)"
+                  }
+                },
+                {
+                  "id": "companion_fully",
+                  "label": {
+                    "en": "Fully Kiosk Browser HTTP API",
+                    "nl": "Fully Kiosk Browser HTTP API"
+                  }
+                },
+                {
+                  "id": "companion_wallpanel",
+                  "label": {
+                    "en": "WallPanel HTTP API",
+                    "nl": "WallPanel HTTP API"
+                  }
+                },
+                {
+                  "id": "disabled",
+                  "label": {
+                    "en": "Disabled",
+                    "nl": "Uitgeschakeld"
+                  }
+                }
+              ],
+              "hint": {
+                "en": "Note: If Fully Kiosk Browser holds the Android camera lock, configure its Remote Admin password below to avoid EBUSY conflicts.",
+                "nl": "Let op: als Fully Kiosk Browser de camera bezet houdt, vul hieronder het Remote Admin wachtwoord in om EBUSY-conflicten te voorkomen."
+              }
+            },
+            {
+              "id": "camera_device",
+              "type": "text",
+              "label": {
+                "en": "V4L2 Camera Device (optional)",
+                "nl": "V4L2 Camera-apparaat (optioneel)"
+              },
+              "value": "",
+              "hint": {
+                "en": "Leave empty for auto-detection (e.g. /dev/video25 on TW1625LASC).",
+                "nl": "Leeg laten voor automatische detectie (bijv. /dev/video25 op TW1625LASC)."
+              }
+            },
+            {
+              "id": "camera_resolution",
+              "type": "dropdown",
+              "label": {
+                "en": "ADB Webcam Resolution",
+                "nl": "ADB Webcam-resolutie"
+              },
+              "value": "640x480",
+              "values": [
+                {
+                  "id": "640x480",
+                  "label": {
+                    "en": "640x480 (Fast, recommended)",
+                    "nl": "640x480 (Snel, aanbevolen)"
+                  }
+                },
+                {
+                  "id": "1280x720",
+                  "label": {
+                    "en": "1280x720 (HD)",
+                    "nl": "1280x720 (HD)"
+                  }
+                },
+                {
+                  "id": "1920x1080",
+                  "label": {
+                    "en": "1920x1080 (Full HD)",
+                    "nl": "1920x1080 (Full HD)"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "presence_enabled",
+              "type": "checkbox",
+              "label": {
+                "en": "Enable continuous motion / presence detection",
+                "nl": "Continue bewegings-/aanwezigheidsdetectie inschakelen"
+              },
+              "value": false,
+              "hint": {
+                "en": "Periodically checks for motion/presence and updates the alarm_motion sensor.",
+                "nl": "Controleert periodiek op beweging/aanwezigheid en werkt de alarm_motion sensor bij."
+              }
+            },
+            {
+              "id": "presence_interval",
+              "type": "number",
+              "label": {
+                "en": "Motion Check Interval",
+                "nl": "Bewegings-interval"
+              },
+              "value": 5,
+              "min": 2,
+              "max": 60,
+              "units": {
+                "en": "s",
+                "nl": "s"
+              },
+              "hint": {
+                "en": "Seconds between motion/presence checks (2 - 60 s).",
+                "nl": "Seconden tussen bewegings-/aanwezigheidscontroles (2 - 60 s)."
+              }
+            },
+            {
+              "id": "motion_sensitivity",
+              "type": "number",
+              "label": {
+                "en": "Motion Sensitivity",
+                "nl": "Bewegingsgevoeligheid"
+              },
+              "value": 50,
+              "min": 1,
+              "max": 100,
+              "units": {
+                "en": "%",
+                "nl": "%"
+              },
+              "hint": {
+                "en": "1 = only large movement, 100 = very sensitive (default: 50).",
+                "nl": "1 = alleen grote beweging, 100 = zeer gevoelig (standaard: 50)."
+              }
+            },
+            {
+              "id": "motion_cooldown",
+              "type": "number",
+              "label": {
+                "en": "Motion Reset Cooldown",
+                "nl": "Bewegings-cooldown"
+              },
+              "value": 60,
+              "min": 10,
+              "max": 600,
+              "units": {
+                "en": "s",
+                "nl": "s"
+              },
+              "hint": {
+                "en": "Time in seconds before alarm_motion resets to false after the last detected motion.",
+                "nl": "Aantal seconden voordat alarm_motion weer uit gaat na de laatste beweging."
+              }
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": {
+            "en": "Companion HTTP API (Optional: Fully Kiosk / WallPanel)",
+            "nl": "Companion HTTP API (Optioneel: Fully Kiosk / WallPanel)"
+          },
+          "children": [
+            {
+              "id": "companion_port",
+              "type": "number",
+              "label": {
+                "en": "Companion Port",
+                "nl": "Companion-poort"
+              },
+              "value": 2323,
+              "min": 1,
+              "max": 65535,
+              "hint": {
+                "en": "Default: 2323 for Fully Kiosk Browser, 2971 for WallPanel.",
+                "nl": "Standaard: 2323 voor Fully Kiosk Browser, 2971 voor WallPanel."
+              }
+            },
+            {
+              "id": "companion_password",
+              "type": "password",
+              "label": {
+                "en": "Companion Password",
+                "nl": "Companion-wachtwoord"
+              },
+              "value": "",
+              "hint": {
+                "en": "Remote Admin password configured in Fully Kiosk Browser (or bearer token for WallPanel).",
+                "nl": "Remote Admin wachtwoord ingesteld in Fully Kiosk Browser (of bearer token voor WallPanel)."
+              }
+            }
+          ]
+        }
+      ],
+      "id": "signage-display"
+    }
+  ]
+}

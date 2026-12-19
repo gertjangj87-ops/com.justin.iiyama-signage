@@ -1,0 +1,40 @@
+{
+  "pair": {
+    "title": "Connect to iiyama Signage Display",
+    "subtitle": "Scan your local network automatically or enter the display IP address manually.",
+    "scan_section_title": "Automatic Network Scan",
+    "scan_button": "Scan Network",
+    "rescan_button": "Scan Again",
+    "scanning_button": "Scanning...",
+    "scan_subnet_label": "Subnet (optional, leave empty for auto-detect)",
+    "scan_subnet_placeholder": "e.g. 192.168.1.0/24",
+    "scan_progress": "Scanning __subnets__ (__scanned__/__total__)...",
+    "scan_complete_found": "Found __count__ ADB device(s) on __subnets__.",
+    "scan_complete_empty": "No ADB displays found on __subnets__. Make sure ADB over network (port __port__) is enabled, or enter the IP manually below.",
+    "scan_error": "Network scan failed.",
+    "device_unknown_adb": "Android ADB Display",
+    "badge_iiyama": "iiyama",
+    "badge_authorized": "Authorized",
+    "badge_unauthorized": "Needs approval",
+    "badge_paired": "Already added",
+    "select_button": "Add",
+    "manual_section_title": "Manual Connection",
+    "ip_label": "IP Address",
+    "ip_placeholder": "192.168.1.50",
+    "port_label": "ADB Port",
+    "name_label": "Display Name (optional)",
+    "name_placeholder": "e.g. Lobby Signage",
+    "connect_button": "Connect & Add Display",
+    "connecting": "Connecting via ADB...",
+    "auth_notice": "Look at the iiyama display and tap 'Always allow' on the USB debugging authorization prompt.",
+    "error_invalid_ip": "Please enter a valid IP address or hostname.",
+    "error_invalid_port": "Port must be a number between 1 and 65535.",
+    "error_connect_failed": "Could not connect to the display via ADB."
+  },
+  "device": {
+    "unavailable_disconnected": "ADB connection lost. Reconnecting...",
+    "unavailable_no_ip": "No IP address configured in device settings.",
+    "screenshot_title": "Display Screenshot",
+    "webcam_title": "Webcam Snapshot"
+  }
+}

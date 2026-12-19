@@ -1,0 +1,32 @@
+{
+  "id": "com.justin.iiyama-signage",
+  "version": "1.0.0",
+  "compatibility": ">=5.0.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "iiyama Digital Signage",
+    "nl": "iiyama Digital Signage"
+  },
+  "description": {
+    "en": "Control iiyama Android 14 Digital Signage displays and their LED ring directly over ADB TCP/IP.",
+    "nl": "Bestuur iiyama Android 14 Digital Signage schermen en de ingebouwde LED-ring direct via ADB TCP/IP."
+  },
+  "category": [
+    "lights",
+    "video"
+  ],
+  "permissions": [],
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "brandColor": "#0054A6",
+  "author": {
+    "name": "Justin"
+  },
+  "source": "https://github.com/gertjangj87-ops/com.justin.iiyama-signage"
+}
