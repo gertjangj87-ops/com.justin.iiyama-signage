@@ -35,6 +35,10 @@
     "unavailable_disconnected": "ADB-verbinding verbroken. Opnieuw verbinden...",
     "unavailable_no_ip": "Geen IP-adres ingesteld in de apparaatinstellingen.",
     "screenshot_title": "Schermopname",
-    "webcam_title": "Webcam-foto"
+    "webcam_title": "Webcam-foto",
+    "error_webcam_disabled": "Webcam is uitgeschakeld in de apparaatinstellingen.",
+    "error_webcam_activity_only": "Webcam-backend staat op alleen ADB Scherm/Touch-aanwezigheid. Kies Automatisch, Pure ADB Webcam (V4L2) of Companion HTTP API voor webcam-foto's.",
+    "error_companion_not_configured": "Companion HTTP API is niet geconfigureerd (controleer IP en poort in de apparaatinstellingen).",
+    "warning_camera_busy": "Camera __device__ is bezet (in gebruik door __holder__). Vul het Companion HTTP API wachtwoord in bij apparaatinstellingen of schakel de camera in die app uit."
   }
 }

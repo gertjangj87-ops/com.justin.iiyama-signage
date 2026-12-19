@@ -35,6 +35,10 @@
     "unavailable_disconnected": "ADB connection lost. Reconnecting...",
     "unavailable_no_ip": "No IP address configured in device settings.",
     "screenshot_title": "Display Screenshot",
-    "webcam_title": "Webcam Snapshot"
+    "webcam_title": "Webcam Snapshot",
+    "error_webcam_disabled": "Webcam is disabled in device settings.",
+    "error_webcam_activity_only": "Webcam backend is set to ADB Touch/Activity only. Select Automatic, Pure ADB Webcam (V4L2), or Companion HTTP API to capture webcam snapshots.",
+    "error_companion_not_configured": "Companion HTTP API is not configured (check IP and port in device settings).",
+    "warning_camera_busy": "Camera __device__ is busy (in use by __holder__). Configure the Companion HTTP API password in device settings or disable camera usage in that app."
   }
 }

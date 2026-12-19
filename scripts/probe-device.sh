@@ -12,8 +12,8 @@
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
-  echo "Gebruik / Usage: $0 <IP> [PORT]" >&2
-  echo "Voorbeeld: $0 192.168.1.50 5555" >&2
+  echo "Usage: $0 <IP> [PORT]" >&2
+  echo "Example: $0 192.168.1.50 5555" >&2
   exit 1
 fi
 
@@ -22,8 +22,8 @@ PORT="${2:-5555}"
 TARGET="${HOST}:${PORT}"
 
 if ! command -v adb >/dev/null 2>&1; then
-  echo "FOUT: 'adb' CLI is niet gevonden op deze computer." >&2
-  echo "Installeer Android Platform-Tools:" >&2
+  echo "ERROR: 'adb' CLI was not found on this machine." >&2
+  echo "Install Android Platform-Tools:" >&2
   echo "  macOS:   brew install android-platform-tools" >&2
   echo "  Ubuntu:  sudo apt-get install android-tools-adb" >&2
   exit 1
@@ -36,15 +36,15 @@ print_header() {
   echo "======================================================================"
 }
 
-echo "Verbinden met iiyama scherm op ${TARGET}..."
-echo "Tip: Kijk op het scherm en tik zo nodig op 'Altijd toestaan' voor USB-foutopsporing."
+echo "Connecting to iiyama display at ${TARGET}..."
+echo "Tip: Look at the display and tap 'Always allow' if prompted for USB debugging."
 adb connect "${TARGET}"
 
 # Wait briefly if the device is currently unauthorized
 STATE="$(adb -s "${TARGET}" get-state 2>&1 || true)"
 if [ "${STATE}" != "device" ]; then
-  echo "Huidige ADB-status: ${STATE}"
-  echo "Wachten tot het scherm is geautoriseerd (max 30s)..."
+  echo "Current ADB state: ${STATE}"
+  echo "Waiting for USB debugging authorization (max 30s)..."
   for _ in $(seq 1 15); do
     sleep 2
     STATE="$(adb -s "${TARGET}" get-state 2>&1 || true)"
@@ -55,11 +55,11 @@ if [ "${STATE}" != "device" ]; then
 fi
 
 if [ "${STATE}" != "device" ]; then
-  echo "FOUT: Kan geen geautoriseerde ADB-sessie openen met ${TARGET} (status: ${STATE})." >&2
+  echo "ERROR: Could not open an authorized ADB session to ${TARGET} (state: ${STATE})." >&2
   exit 1
 fi
 
-print_header "1. Apparaatinformatie (Model, Android-versie, Serienummer)"
+print_header "1. Device Information (Model, Android Version, Serial)"
 MODEL="$(adb -s "${TARGET}" shell getprop ro.product.model | tr -d '\r')"
 MANUFACTURER="$(adb -s "${TARGET}" shell getprop ro.product.manufacturer | tr -d '\r')"
 ANDROID_VER="$(adb -s "${TARGET}" shell getprop ro.build.version.release | tr -d '\r')"
@@ -73,7 +73,7 @@ echo "Android version : ${ANDROID_VER:-unknown} (API ${SDK_VER:-?})"
 echo "ro.serialno     : ${SERIAL:-<empty>}"
 echo "android_id      : ${ANDROID_ID:-<empty>}"
 
-print_header "2. LED-interfaces onder /sys/class/leds/"
+print_header "2. LED Interfaces under /sys/class/leds/"
 adb -s "${TARGET}" shell '
 if [ -d /sys/class/leds ]; then
   ls -la /sys/class/leds/
@@ -94,15 +94,15 @@ if [ -d /sys/class/leds ]; then
     fi
   done
 else
-  echo "/sys/class/leds bestaat niet of is niet toegankelijk."
+  echo "/sys/class/leds does not exist or is not accessible."
 fi
 ' || true
 
-print_header "3. Geinstalleerde iiyama / ELC / LED / Signage packages"
-adb -s "${TARGET}" shell "pm list packages | grep -iE 'iiyama|elc|led|signage|light|rgb|mcu' || echo '(Geen overeenkomende packages gevonden)'"
+print_header "3. Installed iiyama / ELC / LED / Signage Packages"
+adb -s "${TARGET}" shell "pm list packages | grep -iE 'iiyama|elc|led|signage|light|rgb|mcu' || echo '(No matching packages found)'"
 
-print_header "4. Beschikbare fysieke sensoren & Thermal Zones"
-adb -s "${TARGET}" shell 'dumpsys sensorservice | grep -i "Sensor List" -A 30 || echo "(Sensor List niet gevonden)"'
+print_header "4. Available Hardware Sensors & Thermal Zones"
+adb -s "${TARGET}" shell 'dumpsys sensorservice | grep -i "Sensor List" -A 30 || echo "(Sensor List not found)"'
 echo ""
 echo "--- Thermal zones (/sys/class/thermal/thermal_zone*) ---"
 adb -s "${TARGET}" shell '
@@ -115,7 +115,7 @@ for z in /sys/class/thermal/thermal_zone*; do
 done
 ' || true
 
-print_header "5. Huidige scherm-, helderheids- en volumestatus"
+print_header "5. Current Screen, Brightness & Volume Status"
 BRIGHTNESS="$(adb -s "${TARGET}" shell settings get system screen_brightness | tr -d '\r')"
 BRIGHTNESS_MODE="$(adb -s "${TARGET}" shell settings get system screen_brightness_mode | tr -d '\r')"
 WAKEFULNESS="$(adb -s "${TARGET}" shell "dumpsys power | grep -iE 'mWakefulness|Display Power: state=' | head -n 5" | tr -d '\r')"
@@ -124,13 +124,13 @@ VOLUME="$(adb -s "${TARGET}" shell "cmd media_session volume --stream 3 --get 2>
 echo "screen_brightness      : ${BRIGHTNESS:-unknown} (0-255)"
 echo "screen_brightness_mode : ${BRIGHTNESS_MODE:-unknown} (0=manual, 1=auto)"
 echo "Power state:"
-echo "${WAKEFULNESS:-  (niet gevonden)}"
+echo "${WAKEFULNESS:-  (not found)}"
 echo "STREAM_MUSIC volume:"
-echo "${VOLUME:-  (niet gevonden)}"
+echo "${VOLUME:-  (not found)}"
 
-print_header "6. Diepere LED-interface zoektocht (Rockchip / ELC / Serial / HAL)"
+print_header "6. Deep LED Interface Discovery (Rockchip / ELC / Serial / HAL)"
 echo "--- /dev serial, LED, ELC & HID nodes ---"
-adb -s "${TARGET}" shell 'ls -la /dev/ttyS* /dev/ttyUSB* /dev/*led* /dev/*elc* /dev/hidraw* /dev/i2c-* 2>/dev/null || echo "(geen)"'
+adb -s "${TARGET}" shell 'ls -la /dev/ttyS* /dev/ttyUSB* /dev/*led* /dev/*elc* /dev/hidraw* /dev/i2c-* 2>/dev/null || echo "(none)"'
 
 echo ""
 echo "--- /sys & /proc matches (led/rgb/elc/aw20/is31/mcu) ---"
@@ -138,14 +138,14 @@ adb -s "${TARGET}" shell 'find /sys/devices /sys/class /proc -maxdepth 4 \( -ina
 
 echo ""
 echo "--- System properties (led/rgb/elc/iiyama) ---"
-adb -s "${TARGET}" shell 'getprop | grep -iE "led|rgb|elc|iiyama|lightbar" || echo "(geen)"'
+adb -s "${TARGET}" shell 'getprop | grep -iE "led|rgb|elc|iiyama|lightbar" || echo "(none)"'
 
 echo ""
 echo "--- Android services & vendor binaries/libs (led/elc/rgb/mcu) ---"
-adb -s "${TARGET}" shell 'service list 2>/dev/null | grep -iE "led|elc|iiyama|gpio|light|serial|mcu" || echo "(geen services)"'
-adb -s "${TARGET}" shell 'ls /vendor/bin /system/bin /vendor/lib64 /system/lib64 /system/framework 2>/dev/null | grep -iE "led|elc|rgb|mcu|iiyama" || echo "(geen binaries/libs)"'
+adb -s "${TARGET}" shell 'service list 2>/dev/null | grep -iE "led|elc|iiyama|gpio|light|serial|mcu" || echo "(no services)"'
+adb -s "${TARGET}" shell 'ls /vendor/bin /system/bin /vendor/lib64 /system/lib64 /system/framework 2>/dev/null | grep -iE "led|elc|rgb|mcu|iiyama" || echo "(no binaries/libs)"'
 
-print_header "7. Webcam (V4L2), Actieve Camera-client & Companion Apps"
+print_header "7. Webcam (V4L2), Active Camera Client & Companion Apps"
 adb -s "${TARGET}" shell '
 for d in /sys/class/video4linux/video*; do
   if [ -d "$d" ]; then
@@ -155,9 +155,9 @@ done
 echo "--- Active camera clients ---"
 dumpsys media.camera | grep -iE "Number of camera|Client Package Name:|Client package:" | head -n 6 || true
 echo "--- v4l2-ctl & Companion ports ---"
-echo "v4l2-ctl: $([ -x /vendor/bin/v4l2-ctl ] && echo /vendor/bin/v4l2-ctl || which v4l2-ctl 2>/dev/null || echo niet gevonden)"
-su 0 netstat -tlpn 2>/dev/null | grep -iE "2323|2971|fully|wallpanel" || echo "(geen Fully Kiosk/WallPanel poort actief)"
+echo "v4l2-ctl: $([ -x /vendor/bin/v4l2-ctl ] && echo /vendor/bin/v4l2-ctl || which v4l2-ctl 2>/dev/null || echo not found)"
+su 0 netstat -tlpn 2>/dev/null | grep -iE "2323|2971|fully|wallpanel" || echo "(no Fully Kiosk/WallPanel port listening)"
 ' || true
 
 echo ""
-echo "Klaar! Gebruik bovenstaande sysfs-paden, /dev-nodes, webcam-info of package-info om de Homey-app in te stellen."
+echo "Done! Use the output above to configure your LED, webcam, and companion settings in Homey."

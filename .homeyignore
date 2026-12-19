@@ -9,3 +9,4 @@ tsconfig.test.json
 *.ts
 !*.d.ts
 README.md
+README.nl.md

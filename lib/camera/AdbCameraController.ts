@@ -28,9 +28,9 @@ export class CameraBusyError extends Error {
   public readonly holderPackage?: string;
 
   constructor(devicePath: string, holderPackage?: string) {
-    const holderHint = holderPackage ? ` (in gebruik door ${holderPackage})` : '';
+    const holderHint = holderPackage ? ` (in use by ${holderPackage})` : '';
     super(
-      `Camera ${devicePath} is bezet${holderHint}. Sluit de camera-app of configureer de Companion HTTP API (bijv. Fully Kiosk Browser) in de apparaatinstellingen.`,
+      `Camera ${devicePath} is busy${holderHint}. Disable camera usage in that app or configure the Companion HTTP API (e.g. Fully Kiosk Browser) in device settings.`,
     );
     this.name = 'CameraBusyError';
     this.devicePath = devicePath;
@@ -244,7 +244,7 @@ export class AdbCameraController {
     const best = selectBestVideoDevice(res.stdout);
     if (!best) {
       throw new Error(
-        'Geen USB/V4L2-webcam gevonden onder /sys/class/video4linux. Vul optioneel een specifiek camera-pad in (bijv. /dev/video25).',
+        'No USB/V4L2 webcam found under /sys/class/video4linux. Optionally specify a camera device path (e.g. /dev/video25) in device settings.',
       );
     }
 
@@ -262,39 +262,42 @@ export class AdbCameraController {
     const v4l2Bin = await this.resolveV4l2CtlBinary();
     const { width, height } = this.resolution;
 
-    // Capture 1 MJPEG frame (skip first 2 warm-up frames so auto-exposure settles) to tmp file
+    // Capture 1 MJPEG frame (skip 12 warm-up frames ~400ms so USB UVC auto-exposure settles)
     const captureArgs =
       `'${v4l2Bin}' -d '${devicePath}'`
       + ` --set-fmt-video=width=${width},height=${height},pixelformat=MJPG`
-      + ` --stream-mmap --stream-skip=2 --stream-count=1 --stream-to='${TEMP_CAM_JPEG_PATH}'`;
+      + ` --stream-mmap --stream-skip=12 --stream-count=1 --stream-to='${TEMP_CAM_JPEG_PATH}'`;
 
     // Try direct first, then `su 0` since /dev/video* is commonly `crw-rw---- media:camera`
-    let captureRes = await this.adb.shell(
-      `rm -f '${TEMP_CAM_JPEG_PATH}' && (${captureArgs} 2>&1 || su 0 ${captureArgs} 2>&1)`,
+    const cleanTmp = `(rm -f '${TEMP_CAM_JPEG_PATH}' 2>/dev/null || su 0 rm -f '${TEMP_CAM_JPEG_PATH}' 2>/dev/null || true)`;
+    const captureRes = await this.adb.shell(
+      `${cleanTmp} && (${captureArgs} 2>&1 || su 0 ${captureArgs} 2>&1)`,
       timeoutMs,
     );
 
     const combinedOut = `${captureRes.stdout}\n${captureRes.stderr}`.trim();
     if (/device or resource busy|EBUSY/i.test(combinedOut)) {
+      await this.adb.shell(cleanTmp).catch(() => undefined);
       const holder = await this.findActiveCameraHolder().catch(() => undefined);
       throw new CameraBusyError(devicePath, holder);
     }
 
     if (captureRes.exitCode !== 0) {
+      await this.adb.shell(cleanTmp).catch(() => undefined);
       throw new Error(
-        `V4L2 webcam capture op ${devicePath} mislukt (exit ${captureRes.exitCode}): ${combinedOut || 'onbekende fout'}`,
+        `V4L2 webcam capture on ${devicePath} failed (exit ${captureRes.exitCode}): ${combinedOut || 'unknown error'}`,
       );
     }
 
     const rawBytes = await this.adb.shellRaw(
-      `cat '${TEMP_CAM_JPEG_PATH}' && rm -f '${TEMP_CAM_JPEG_PATH}'`,
+      `cat '${TEMP_CAM_JPEG_PATH}' && ${cleanTmp}`,
       timeoutMs,
     );
 
     const jpeg = extractValidJpeg(rawBytes);
     if (!jpeg) {
       throw new Error(
-        `Ongeldige JPEG-data ontvangen van ${devicePath} (${rawBytes.byteLength} bytes). Output: ${combinedOut}`,
+        `Invalid JPEG data received from ${devicePath} (${rawBytes.byteLength} bytes). Output: ${combinedOut}`,
       );
     }
 
@@ -338,7 +341,7 @@ export class AdbCameraController {
     const bin = res.stdout.trim();
     if (!bin || bin === 'MISSING') {
       throw new Error(
-        'v4l2-ctl is niet aanwezig op dit scherm. Gebruik de Companion HTTP API (Fully Kiosk / WallPanel) voor webcam-snapshots.',
+        'v4l2-ctl is not installed on this display. Use the Companion HTTP API (Fully Kiosk / WallPanel) for webcam snapshots.',
       );
     }
     this.v4l2CtlBin = bin;

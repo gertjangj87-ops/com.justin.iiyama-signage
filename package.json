@@ -1,15 +1,34 @@
 {
   "name": "homey-iiyama-signage",
   "version": "1.0.0",
-  "description": "Control iiyama Android 14 Digital Signage displays and their LED ring directly over ADB TCP/IP from Homey.",
+  "description": "Homey SDK v3 app to control iiyama Android 14 Digital Signage displays, RGB LED ring, audio, webcam and presence directly over ADB TCP/IP.",
+  "license": "MIT",
   "main": "app.js",
   "private": true,
+  "homepage": "https://github.com/gertjangj87-ops/com.justin.iiyama-signage#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gertjangj87-ops/com.justin.iiyama-signage.git"
+  },
+  "bugs": {
+    "url": "https://github.com/gertjangj87-ops/com.justin.iiyama-signage/issues"
+  },
+  "keywords": [
+    "homey",
+    "homey-app",
+    "iiyama",
+    "digital-signage",
+    "android",
+    "adb",
+    "led"
+  ],
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "test": "tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js",
     "compose": "npx homey app build",
-    "validate": "npx homey app validate"
+    "validate": "npx homey app validate --level publish",
+    "validate:verified": "npx homey app validate --level verified"
   },
   "dependencies": {
     "@yume-chan/adb": "^2.6.4",

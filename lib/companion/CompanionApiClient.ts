@@ -91,13 +91,13 @@ export class CompanionApiClient {
     if (contentType.includes('application/json') || contentType.includes('text/html')) {
       const snippet = bytes.toString('utf8').slice(0, 180).trim();
       throw new Error(
-        `Fully Kiosk getCamshot weigerde afbeelding (controleer Remote Admin wachtwoord & Motion Detection / Camshot inschakeling): ${snippet}`,
+        `Fully Kiosk getCamshot rejected the request (check Remote Admin password and Motion Detection / Camshot settings): ${snippet}`,
       );
     }
 
     const jpeg = extractValidJpeg(bytes);
     if (!jpeg) {
-      throw new Error(`Fully Kiosk getCamshot gaf geen geldige JPEG terug (${bytes.byteLength} bytes)`);
+      throw new Error(`Fully Kiosk getCamshot did not return valid JPEG data (${bytes.byteLength} bytes)`);
     }
     return jpeg;
   }
@@ -111,7 +111,7 @@ export class CompanionApiClient {
 
     const data = (await res.json()) as Record<string, unknown>;
     if (data.status === 'Error') {
-      throw new Error(`Fully Kiosk API fout: ${String(data.statustext ?? 'controleer wachtwoord')}`);
+      throw new Error(`Fully Kiosk API error: ${String(data.statustext ?? 'check password')}`);
     }
 
     const screenOn = typeof data.screenOn === 'boolean'
@@ -193,7 +193,7 @@ export class CompanionApiClient {
         }
       }
 
-      throw new Error('Geen compleet JPEG-frame ontvangen uit WallPanel MJPEG-stream');
+      throw new Error('No complete JPEG frame received from WallPanel MJPEG stream');
     } finally {
       clearTimeout(timer);
       controller.abort();

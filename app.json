@@ -12,13 +12,35 @@
     "nl": "iiyama Digital Signage"
   },
   "description": {
-    "en": "Control iiyama Android 14 Digital Signage displays and their LED ring directly over ADB TCP/IP.",
-    "nl": "Bestuur iiyama Android 14 Digital Signage schermen en de ingebouwde LED-ring direct via ADB TCP/IP."
+    "en": "Control iiyama Android 14 signage displays, RGB LED ring, audio, webcam and presence directly over LAN.",
+    "nl": "Bestuur iiyama Android 14 signage-schermen, RGB LED-ring, audio, webcam en aanwezigheid direct via LAN."
   },
   "category": [
     "lights",
     "video"
   ],
+  "tags": {
+    "en": [
+      "iiyama",
+      "signage",
+      "android",
+      "adb",
+      "led",
+      "display",
+      "kiosk",
+      "webcam"
+    ],
+    "nl": [
+      "iiyama",
+      "signage",
+      "android",
+      "adb",
+      "led",
+      "scherm",
+      "kiosk",
+      "webcam"
+    ]
+  },
   "permissions": [],
   "images": {
     "small": "/assets/images/small.png",
@@ -29,7 +51,12 @@
   "author": {
     "name": "Justin"
   },
+  "homepage": "https://github.com/gertjangj87-ops/com.justin.iiyama-signage",
   "source": "https://github.com/gertjangj87-ops/com.justin.iiyama-signage",
+  "support": "https://github.com/gertjangj87-ops/com.justin.iiyama-signage/issues",
+  "bugs": {
+    "url": "https://github.com/gertjangj87-ops/com.justin.iiyama-signage/issues"
+  },
   "flow": {
     "conditions": [
       {

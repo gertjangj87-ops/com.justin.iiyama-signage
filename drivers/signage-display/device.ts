@@ -343,12 +343,21 @@ class SignageDisplayDevice extends Homey.Device {
    * Capture a fresh webcam JPEG photo via ADB V4L2 or Companion API and update Homey's webcam Image.
    */
   public async refreshWebcamSnapshot(): Promise<void> {
-    const jpegBuffer = await this.captureWebcamJpeg();
-    this.lastWebcamBuffer = jpegBuffer;
-    this.lastWebcamAt = Date.now();
+    try {
+      const jpegBuffer = await this.captureWebcamJpeg();
+      this.lastWebcamBuffer = jpegBuffer;
+      this.lastWebcamAt = Date.now();
+      void this.unsetWarning().catch(() => undefined);
 
-    if (this.webcamImage) {
-      await this.webcamImage.update();
+      if (this.webcamImage) {
+        await this.webcamImage.update();
+      }
+    } catch (err) {
+      if (err instanceof CameraBusyError) {
+        const warning = this.formatCameraBusyWarning(err);
+        void this.setWarning(warning).catch(() => undefined);
+      }
+      throw err;
     }
   }
 
@@ -449,9 +458,20 @@ class SignageDisplayDevice extends Homey.Device {
         let buffer = this.lastWebcamBuffer;
 
         if (!buffer || now - this.lastWebcamAt > IMAGE_CACHE_TTL_MS) {
-          buffer = await this.captureWebcamJpeg();
-          this.lastWebcamBuffer = buffer;
-          this.lastWebcamAt = Date.now();
+          try {
+            buffer = await this.captureWebcamJpeg();
+            this.lastWebcamBuffer = buffer;
+            this.lastWebcamAt = Date.now();
+            void this.unsetWarning().catch(() => undefined);
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            this.error('Webcam snapshot failed:', msg);
+            if (err instanceof CameraBusyError) {
+              const warning = this.formatCameraBusyWarning(err);
+              void this.setWarning(warning).catch(() => undefined);
+            }
+            throw err;
+          }
         }
 
         await pipeline(Readable.from([buffer]), stream);
@@ -471,17 +491,15 @@ class SignageDisplayDevice extends Homey.Device {
   protected async captureWebcamJpeg(): Promise<Buffer> {
     const backend = this.currentSettings.camera_backend;
     if (backend === 'disabled') {
-      throw new Error('Webcam is uitgeschakeld in de apparaatinstellingen.');
+      throw new Error(this.homey.__('device.error_webcam_disabled'));
     }
     if (backend === 'adb_activity') {
-      throw new Error(
-        'Webcam-backend staat op "Pure ADB Scherm/Touch-aanwezigheid". Kies "Automatisch", "Pure ADB Webcam (V4L2)" of "Fully Kiosk Browser HTTP API" voor webcam-foto\'s.',
-      );
+      throw new Error(this.homey.__('device.error_webcam_activity_only'));
     }
 
     if (backend === 'companion_fully' || backend === 'companion_wallpanel') {
       if (!this.companionClient) {
-        throw new Error('Companion HTTP API is niet geconfigureerd (controleer IP en poort in instellingen).');
+        throw new Error(this.homey.__('device.error_companion_not_configured'));
       }
       return this.companionClient.getCamshot();
     }
@@ -495,7 +513,7 @@ class SignageDisplayDevice extends Homey.Device {
     }
 
     if (!this.cameraController) {
-      throw new Error('ADB camera controller is niet geïnitialiseerd');
+      throw new Error('ADB camera controller is not initialized');
     }
     return this.cameraController.captureJpeg();
   }
@@ -767,7 +785,7 @@ class SignageDisplayDevice extends Homey.Device {
         if (!this.loggedCameraBusyFallback) {
           this.loggedCameraBusyFallback = true;
           this.log(
-            `Presence auto-fallback: ${err.message} — schakelt tijdelijk over op ADB touch/activiteitsdetectie.`,
+            `Presence auto-fallback: ${err.message} — falling back to ADB touch/activity presence.`,
           );
         }
         await this.pollAdbActivityPresence();
@@ -944,6 +962,13 @@ class SignageDisplayDevice extends Homey.Device {
       throw new Error('Display controller is not initialized (check IP address in settings)');
     }
     return this.displayController;
+  }
+
+  protected formatCameraBusyWarning(err: CameraBusyError): string {
+    return this.homey.__('device.warning_camera_busy', {
+      device: err.devicePath,
+      holder: err.holderPackage || 'another app',
+    });
   }
 
   protected async syncCapability(capabilityId: string, value: unknown): Promise<void> {

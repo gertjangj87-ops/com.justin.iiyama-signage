@@ -1,0 +1,6 @@
+{
+  "1.0.0": {
+    "en": "Added initial release with pure Node.js ADB TCP/IP control, automatic LAN discovery, RGB LED ring control (native iiyama/ELC /dev/ledjni, sysfs, custom shell command, and dry-run), display power/brightness/audio, on-demand screenshots, webcam snapshots, motion/presence detection, optional Fully Kiosk & WallPanel Companion API, and Flow cards.",
+    "nl": "Toegevoegd: eerste release met pure Node.js ADB TCP/IP-aansturing, automatische LAN-scan, RGB LED-ring aansturing (native iiyama/ELC /dev/ledjni, sysfs, aangepast shell-commando en dry-run), scherm/helderheid/audio, on-demand schermopnames, webcam-foto's, bewegings-/aanwezigheidsdetectie, optionele Fully Kiosk & WallPanel Companion API en Flow-kaarten."
+  }
+}
