@@ -5,6 +5,7 @@ import type { AdbShellExecutor, AdbShellResult } from '../lib/adb/AdbClient.js';
 import { shellQuote } from '../lib/adb/AdbClient.js';
 import { KeyStore } from '../lib/adb/KeyStore.js';
 import {
+  DisplayController,
   parseDumpsysAudioMusicSection,
   parseMediaSessionVolumeOutput,
   parseScreenPowerOutput,
@@ -223,6 +224,21 @@ describe('BaseLedController notify() & state restoration', () => {
 
     await ctrl.destroy();
   });
+
+  it('restores last non-zero brightness when turning back on after dimming to 0%', async () => {
+    const ctrl = new RecordingLedController({ initialState: { on: true, r: 255, g: 120, b: 0, brightness: 75 } });
+    await ctrl.setColor(255, 120, 0, 0);
+    assert.equal(ctrl.getState().on, false);
+    assert.equal(ctrl.getState().brightness, 0);
+
+    ctrl.events.length = 0;
+    await ctrl.setPower(true);
+    assert.equal(ctrl.getState().on, true);
+    assert.equal(ctrl.getState().brightness, 75);
+    assert.deepEqual(ctrl.events, ['POWER:ON(255,120,0@75)']);
+
+    await ctrl.destroy();
+  });
 });
 
 describe('KeyStore, shellQuote, and DisplayController parsers', () => {
@@ -281,6 +297,38 @@ describe('KeyStore, shellQuote, and DisplayController parsers', () => {
     assert.equal(validateOpenUrl('https://example.com/kiosk?id=1'), 'https://example.com/kiosk?id=1');
     assert.throws(() => validateOpenUrl('file:///etc/passwd'), /Unsupported URL scheme/);
     assert.throws(() => validateOpenUrl('https://example.com/a b'), /Invalid URL/);
+  });
+
+  it('sets display orientation and screen standby timeout via ADB settings', async () => {
+    const adb = new MockAdbExecutor();
+    const display = new DisplayController(adb);
+
+    await display.setOrientation('auto');
+    await display.setOrientation('0');
+    await display.setOrientation('90');
+    await display.setOrientation('180');
+    await display.setOrientation('270');
+    await assert.rejects(
+      () => display.setOrientation('45' as unknown as '0'),
+      /Invalid display orientation/,
+    );
+
+    await display.setScreenTimeout(0);
+    await display.setScreenTimeout(10); // Clamped up to 15s minimum
+    await display.setScreenTimeout(300);
+    await assert.rejects(() => display.setScreenTimeout(-1), /Invalid screen timeout/);
+    await assert.rejects(() => display.setScreenTimeout(90000), /Invalid screen timeout/);
+
+    assert.deepEqual(adb.commands, [
+      'settings put system accelerometer_rotation 1',
+      'settings put system accelerometer_rotation 0 && settings put system user_rotation 0',
+      'settings put system accelerometer_rotation 0 && settings put system user_rotation 1',
+      'settings put system accelerometer_rotation 0 && settings put system user_rotation 2',
+      'settings put system accelerometer_rotation 0 && settings put system user_rotation 3',
+      'settings put system screen_off_timeout 2147483647',
+      'settings put system screen_off_timeout 15000',
+      'settings put system screen_off_timeout 300000',
+    ]);
   });
 });
 

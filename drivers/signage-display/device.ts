@@ -7,7 +7,11 @@ import type { KeyStore } from '../../lib/adb/KeyStore.js';
 import { AdbCameraController, CameraBusyError } from '../../lib/camera/AdbCameraController.js';
 import { MotionDetector } from '../../lib/camera/MotionDetector.js';
 import { CompanionApiClient } from '../../lib/companion/CompanionApiClient.js';
-import { DisplayController, validatePackageName } from '../../lib/display/DisplayController.js';
+import {
+  DisplayController,
+  type DisplayOrientation,
+  validatePackageName,
+} from '../../lib/display/DisplayController.js';
 import { CommandLedController } from '../../lib/led/CommandLedController.js';
 import { DryRunLedController } from '../../lib/led/DryRunLedController.js';
 import { ElcLedJniController } from '../../lib/led/ElcLedJniController.js';
@@ -98,6 +102,7 @@ class SignageDisplayDevice extends Homey.Device {
   protected presenceInProgress = false;
   protected loggedCameraBusyFallback = false;
   protected lastCompanionMotionTimestamp: number | null = null;
+  protected lastForegroundApp: string | null = null;
 
   protected currentSettings!: SignageDeviceSettings;
   protected isUninitializing = false;
@@ -112,6 +117,7 @@ class SignageDisplayDevice extends Homey.Device {
     this.luminanceMisses = 0;
     this.loggedCameraBusyFallback = false;
     this.lastCompanionMotionTimestamp = null;
+    this.lastForegroundApp = null;
     this.log(`Initializing device "${this.getName()}" (${this.getData().id})`);
 
     const settings = this.readSettings();
@@ -147,6 +153,10 @@ class SignageDisplayDevice extends Homey.Device {
     this.companionClient = this.createCompanionClient(settings);
     this.ledController = this.createLedController(settings, client);
     client.start();
+
+    if (this.canRunPresenceLoop()) {
+      this.restartPresenceLoop(true);
+    }
   }
 
   async onSettings({
@@ -238,7 +248,7 @@ class SignageDisplayDevice extends Homey.Device {
       });
       this.companionClient = this.createCompanionClient(settings);
 
-      if (settings.presence_enabled && settings.camera_backend !== 'disabled' && this.adbClient?.isConnected()) {
+      if (this.canRunPresenceLoop()) {
         this.restartPresenceLoop(true);
       } else {
         this.stopPresenceLoop();
@@ -327,6 +337,22 @@ class SignageDisplayDevice extends Homey.Device {
   }
 
   public async openUrl(url: string): Promise<void> {
+    const backend = this.currentSettings.camera_backend;
+    const useCompanion =
+      this.companionClient !== null
+      && (backend === 'companion_fully'
+        || backend === 'companion_wallpanel'
+        || (backend === 'auto' && this.currentSettings.companion_password.length > 0));
+
+    if (useCompanion && this.companionClient) {
+      try {
+        await this.companionClient.loadUrl(url);
+        return;
+      } catch (err) {
+        this.log('Companion loadUrl failed, falling back to ADB VIEW intent:', err);
+      }
+    }
+
     const display = this.requireDisplayController();
     await display.openUrl(url);
   }
@@ -346,6 +372,62 @@ class SignageDisplayDevice extends Homey.Device {
   public async sendKeyEvent(keycode: number): Promise<void> {
     const display = this.requireDisplayController();
     await display.sendKeyEvent(keycode);
+  }
+
+  public async setOrientation(orientation: DisplayOrientation): Promise<void> {
+    const display = this.requireDisplayController();
+    await display.setOrientation(orientation);
+  }
+
+  public async setScreenTimeout(seconds: number): Promise<void> {
+    const display = this.requireDisplayController();
+    await display.setScreenTimeout(seconds);
+  }
+
+  public async setKioskScreensaver(active: boolean): Promise<void> {
+    const companion = this.requireCompanionClient();
+    await companion.setScreensaver(active);
+  }
+
+  public async speakAnnouncement(text: string, locale?: string): Promise<void> {
+    const companion = this.requireCompanionClient();
+    await companion.speak(text, locale);
+  }
+
+  /**
+   * Reconnects ADB & Companion clients immediately after a Homey Repair flow updates IP/port.
+   */
+  public async applyRepairedEndpoint(host: string, port: number): Promise<void> {
+    this.currentSettings = { ...this.currentSettings, ip: host, port };
+    this.stopPolling();
+    this.stopPresenceLoop();
+    this.temperatureMisses = 0;
+    this.luminanceMisses = 0;
+    this.lastForegroundApp = null;
+    await this.unsetWarning().catch(() => undefined);
+
+    if (this.adbClient) {
+      await this.adbClient.updateEndpoint(host, port);
+    } else {
+      const client = this.setupAdbClient(this.currentSettings);
+      this.displayController = new DisplayController(client, {
+        log: (...args: unknown[]) => this.log(...args),
+      });
+      this.cameraController = new AdbCameraController(client, {
+        devicePath: this.currentSettings.camera_device,
+        resolution: this.currentSettings.camera_resolution,
+        log: (...args: unknown[]) => this.log(...args),
+      });
+      const prevLed = this.ledController?.getState();
+      await this.ledController?.destroy().catch(() => undefined);
+      this.ledController = this.createLedController(this.currentSettings, client, prevLed);
+      await client.connect();
+    }
+
+    this.companionClient = this.createCompanionClient(this.currentSettings);
+    if (this.canRunPresenceLoop()) {
+      this.restartPresenceLoop(true);
+    }
   }
 
   /**
@@ -569,10 +651,11 @@ class SignageDisplayDevice extends Homey.Device {
         if (this.isUninitializing) {
           return;
         }
-        this.log(`ADB connected to ${settings.ip}:${settings.port}`);
+        const endpoint = client.getEndpoint();
+        this.log(`ADB connected to ${endpoint.host}:${endpoint.port}`);
         void this.setAvailable().catch((err: unknown) => this.error('setAvailable failed:', err));
         this.restartPolling(true);
-        if (this.currentSettings.presence_enabled && this.currentSettings.camera_backend !== 'disabled') {
+        if (this.canRunPresenceLoop()) {
           this.restartPresenceLoop(true);
         }
       },
@@ -582,7 +665,9 @@ class SignageDisplayDevice extends Homey.Device {
         }
         this.log(`ADB disconnected: ${reason}`);
         this.stopPolling();
-        this.stopPresenceLoop();
+        if (!this.canRunPresenceLoop()) {
+          this.stopPresenceLoop();
+        }
         void this.setUnavailable(reason || this.homey.__('device.unavailable_disconnected'))
           .catch((err: unknown) => this.error('setUnavailable failed:', err));
       },
@@ -691,6 +776,7 @@ class SignageDisplayDevice extends Homey.Device {
       }
 
       await this.pollDiagnostics();
+      await this.pollForegroundApp();
     } catch (err) {
       this.error('Status poll cycle failed:', err);
     } finally {
@@ -737,15 +823,59 @@ class SignageDisplayDevice extends Homey.Device {
     }
   }
 
-  // --- Webcam Motion & Presence Detection Loop ---
+  protected async pollForegroundApp(): Promise<void> {
+    if (!this.cameraController) {
+      return;
+    }
 
-  protected restartPresenceLoop(runImmediately = false): void {
-    this.stopPresenceLoop();
+    const current = await this.cameraController.getForegroundApp().catch(() => null);
+    if (!current) {
+      return;
+    }
+
+    const previous = this.lastForegroundApp;
+    this.lastForegroundApp = current;
+
+    if (previous !== current) {
+      await this.setStoreValue('foregroundApp', current).catch(() => undefined);
+    }
+
+    // Only trigger after baseline is established so app startup does not fire spurious Flows
+    if (previous !== null && previous !== current) {
+      this.log(`Foreground app changed: ${previous} -> ${current}`);
+      try {
+        await this.homey.flow
+          .getDeviceTriggerCard('foreground_app_changed')
+          .trigger(this, {
+            package_name: current,
+            previous_package_name: previous,
+          });
+      } catch (err) {
+        this.error('Failed to trigger foreground_app_changed card:', err);
+      }
+    }
+  }
+
+  protected canRunPresenceLoop(): boolean {
     if (
       this.isUninitializing
       || !this.currentSettings.presence_enabled
       || this.currentSettings.camera_backend === 'disabled'
     ) {
+      return false;
+    }
+    const backend = this.currentSettings.camera_backend;
+    if (backend === 'companion_fully' || backend === 'companion_wallpanel') {
+      return this.companionClient !== null;
+    }
+    return Boolean(this.adbClient?.isConnected());
+  }
+
+  // --- Webcam Motion & Presence Detection Loop ---
+
+  protected restartPresenceLoop(runImmediately = false): void {
+    this.stopPresenceLoop();
+    if (!this.canRunPresenceLoop()) {
       return;
     }
 
@@ -793,7 +923,7 @@ class SignageDisplayDevice extends Homey.Device {
       this.log('Presence/motion cycle error:', err instanceof Error ? err.message : String(err));
     } finally {
       this.presenceInProgress = false;
-      if (!this.isUninitializing && this.adbClient?.isConnected()) {
+      if (this.canRunPresenceLoop()) {
         this.restartPresenceLoop(false);
       }
     }
@@ -960,6 +1090,14 @@ class SignageDisplayDevice extends Homey.Device {
   protected async handleLedPower(on: boolean): Promise<void> {
     const led = this.requireLedController();
     await led.setPower(on);
+
+    if (on) {
+      const currentDim = clampUnit(Number(this.getCapabilityValue('dim') ?? 0));
+      const restoredBrightness = led.getState().brightness;
+      if (currentDim <= 0 && restoredBrightness > 0) {
+        await this.syncCapability('dim', Math.round(restoredBrightness) / 100);
+      }
+    }
   }
 
   protected async handleLedColorChange(values: Record<string, unknown>): Promise<void> {
@@ -1000,6 +1138,17 @@ class SignageDisplayDevice extends Homey.Device {
       throw new Error('Display controller is not initialized (check IP address in settings)');
     }
     return this.displayController;
+  }
+
+  protected requireCompanionClient(): CompanionApiClient {
+    const backend = this.currentSettings.camera_backend;
+    if (!this.companionClient) {
+      throw new Error(this.homey.__('device.error_companion_not_configured'));
+    }
+    if (backend !== 'companion_wallpanel' && !this.currentSettings.companion_password) {
+      throw new Error(this.homey.__('device.error_companion_not_configured'));
+    }
+    return this.companionClient;
   }
 
   protected formatCameraBusyWarning(err: CameraBusyError): string {

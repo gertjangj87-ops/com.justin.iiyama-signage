@@ -17,6 +17,8 @@ export interface DisplayStatusSnapshot {
   volume: VolumeStatus | null;
 }
 
+export type DisplayOrientation = 'auto' | '0' | '90' | '180' | '270';
+
 export interface DisplayControllerOptions {
   log?: (...args: unknown[]) => void;
 }
@@ -396,6 +398,60 @@ export class DisplayController {
     const res = await this.adb.shell(`input keyevent ${code}`);
     if (res.exitCode !== 0) {
       throw new Error(`Failed to send keyevent ${code}: ${res.stderr.trim() || res.stdout.trim()}`);
+    }
+  }
+
+  /**
+   * Set display rotation via Android system settings:
+   * - `'auto'`: enable accelerometer auto-rotation (`accelerometer_rotation = 1`)
+   * - `'0' | '90' | '180' | '270'`: lock orientation (`accelerometer_rotation = 0`, `user_rotation = 0..3`)
+   */
+  public async setOrientation(orientation: DisplayOrientation): Promise<void> {
+    if (orientation === 'auto') {
+      const res = await this.adb.shell('settings put system accelerometer_rotation 1');
+      if (res.exitCode !== 0) {
+        throw new Error(`Failed to enable auto-rotation: ${res.stderr.trim() || res.stdout.trim()}`);
+      }
+      return;
+    }
+
+    const rotationMap: Record<Exclude<DisplayOrientation, 'auto'>, number> = {
+      '0': 0,
+      '90': 1,
+      '180': 2,
+      '270': 3,
+    };
+    const userRotation = rotationMap[orientation];
+    if (userRotation === undefined) {
+      throw new Error(`Invalid display orientation: "${String(orientation)}"`);
+    }
+
+    const res = await this.adb.shell(
+      `settings put system accelerometer_rotation 0 && settings put system user_rotation ${userRotation}`,
+    );
+    if (res.exitCode !== 0) {
+      throw new Error(
+        `Failed to set orientation to ${orientation} deg: ${res.stderr.trim() || res.stdout.trim()}`,
+      );
+    }
+  }
+
+  /**
+   * Set Android screen standby timeout (`screen_off_timeout`).
+   * Pass `0` for never/stay awake (`2147483647` ms), or `15` - `86400` seconds.
+   */
+  public async setScreenTimeout(seconds: number): Promise<void> {
+    const secs = Math.round(Number(seconds));
+    if (!Number.isFinite(secs) || secs < 0 || secs > 86400) {
+      throw new Error(`Invalid screen timeout: ${seconds} (must be 0 for never, or 15 - 86400 seconds)`);
+    }
+
+    const timeoutMs = secs === 0 ? 2147483647 : Math.max(15, secs) * 1000;
+    const res = await this.adb.shell(`settings put system screen_off_timeout ${timeoutMs}`);
+    if (res.exitCode !== 0) {
+      throw new Error(
+        `Failed to set screen timeout (${secs}s): ${res.stderr.trim() || res.stdout.trim()}`,
+      );
     }
   }
 

@@ -1,0 +1,45 @@
+{
+  "title": {
+    "en": "Control kiosk screensaver",
+    "nl": "Bedien kiosk-screensaver"
+  },
+  "titleFormatted": {
+    "en": "[[action]] kiosk screensaver",
+    "nl": "Kiosk-screensaver [[action]]"
+  },
+  "hint": {
+    "en": "Starts or stops the screensaver via the Companion HTTP API (Fully Kiosk Browser / WallPanel).",
+    "nl": "Start of stopt de screensaver via de Companion HTTP API (Fully Kiosk Browser / WallPanel)."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=signage-display"
+    },
+    {
+      "type": "dropdown",
+      "name": "action",
+      "title": {
+        "en": "Action",
+        "nl": "Actie"
+      },
+      "values": [
+        {
+          "id": "start",
+          "title": {
+            "en": "Start",
+            "nl": "Starten"
+          }
+        },
+        {
+          "id": "stop",
+          "title": {
+            "en": "Stop",
+            "nl": "Stoppen"
+          }
+        }
+      ]
+    }
+  ]
+}

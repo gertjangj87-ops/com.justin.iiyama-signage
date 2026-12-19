@@ -7,6 +7,7 @@ import {
   type DiscoveredAdbDevice,
   type ScanProgress,
 } from '../../lib/adb/NetworkScanner.js';
+import type { DisplayOrientation } from '../../lib/display/DisplayController.js';
 import type { LedEffectType } from '../../lib/led/LedController.js';
 import type IiyamaSignageApp = require('../../app.js');
 import type SignageDisplayDevice = require('./device.js');
@@ -115,6 +116,34 @@ class SignageDisplayDriver extends Homey.Driver {
     this.homey.flow.getActionCard('screen_send_keyevent').registerRunListener(
       async (args: { device: SignageDisplayDevice; keycode: number }) => {
         await args.device.sendKeyEvent(args.keycode);
+      },
+    );
+
+    // Action: screen_set_orientation
+    this.homey.flow.getActionCard('screen_set_orientation').registerRunListener(
+      async (args: { device: SignageDisplayDevice; orientation: DisplayOrientation }) => {
+        await args.device.setOrientation(args.orientation);
+      },
+    );
+
+    // Action: screen_set_timeout
+    this.homey.flow.getActionCard('screen_set_timeout').registerRunListener(
+      async (args: { device: SignageDisplayDevice; seconds: number }) => {
+        await args.device.setScreenTimeout(args.seconds);
+      },
+    );
+
+    // Action: kiosk_screensaver
+    this.homey.flow.getActionCard('kiosk_screensaver').registerRunListener(
+      async (args: { device: SignageDisplayDevice; action: 'start' | 'stop' }) => {
+        await args.device.setKioskScreensaver(args.action === 'start');
+      },
+    );
+
+    // Action: screen_speak
+    this.homey.flow.getActionCard('screen_speak').registerRunListener(
+      async (args: { device: SignageDisplayDevice; text: string; locale?: string }) => {
+        await args.device.speakAnnouncement(args.text, args.locale);
       },
     );
 
@@ -310,6 +339,124 @@ class SignageDisplayDriver extends Homey.Driver {
       } finally {
         await client.destroy().catch(() => undefined);
       }
+    });
+  }
+
+  async onRepair(session: PairSession, device: Homey.Device): Promise<void> {
+    const targetDevice = device as SignageDisplayDevice;
+    let activeScanAbort: AbortController | null = null;
+
+    const abortActiveScan = (): void => {
+      if (activeScanAbort) {
+        activeScanAbort.abort();
+        activeScanAbort = null;
+      }
+    };
+
+    session.setHandler('disconnect', async () => {
+      abortActiveScan();
+    });
+
+    session.setHandler('cancel_scan', async () => {
+      abortActiveScan();
+      return { cancelled: true };
+    });
+
+    session.setHandler('get_current_settings', async () => {
+      return {
+        ip: String(targetDevice.getSetting('ip') ?? ''),
+        port: Number(targetDevice.getSetting('port') ?? 5555) || 5555,
+      };
+    });
+
+    session.setHandler('scan_network', async (payload?: PairScanPayload) => {
+      abortActiveScan();
+
+      const port = validatePort(Number(payload?.port ?? 5555));
+      const subnet = typeof payload?.subnet === 'string' ? payload.subnet.trim() : '';
+
+      const app = this.homey.app as unknown as IiyamaSignageApp;
+      const keyStore: KeyStore = app.getKeyStore();
+      const homeyLocalAddress = await this.homey.cloud.getLocalAddress().catch(() => undefined);
+
+      const controller = new AbortController();
+      activeScanAbort = controller;
+
+      try {
+        const result = await scanLocalNetworkForAdbDevices({
+          port,
+          subnet: subnet || undefined,
+          homeyLocalAddress,
+          keyStore,
+          signal: controller.signal,
+          onProgress: (progress: ScanProgress) => {
+            if (!controller.signal.aborted) {
+              void session.emit('scan_progress', progress).catch(() => undefined);
+            }
+          },
+          onDeviceFound: (found: DiscoveredAdbDevice) => {
+            if (!controller.signal.aborted) {
+              void session.emit('scan_device', found).catch(() => undefined);
+            }
+          },
+          log: (...args: unknown[]) => this.log('[Repair Scan]', ...args),
+        });
+
+        return {
+          devices: result.devices,
+          subnets: result.subnets,
+          port,
+        };
+      } finally {
+        if (activeScanAbort === controller) {
+          activeScanAbort = null;
+        }
+      }
+    });
+
+    session.setHandler('repair_connect', async (payload: PairConnectPayload) => {
+      abortActiveScan();
+
+      const host = validateHost(String(payload?.ip ?? ''));
+      const port = validatePort(Number(payload?.port ?? 5555));
+
+      const app = this.homey.app as unknown as IiyamaSignageApp;
+      const keyStore: KeyStore = app.getKeyStore();
+
+      const probeClient = new AdbClient({
+        host,
+        port,
+        keyStore,
+        connectTimeoutMs: PAIR_CONNECT_TIMEOUT_MS,
+        authTimeoutMs: PAIR_AUTH_TIMEOUT_MS,
+        autoReconnect: false,
+        log: (...args: unknown[]) => this.log('[Repair]', ...args),
+      });
+
+      let model = '';
+      let androidVersion = '';
+      try {
+        await probeClient.connect({
+          connectTimeoutMs: PAIR_CONNECT_TIMEOUT_MS,
+          authTimeoutMs: PAIR_AUTH_TIMEOUT_MS,
+        });
+        model = (await probeClient.getProp('ro.product.model')).trim();
+        androidVersion = (await probeClient.getProp('ro.build.version.release')).trim();
+      } finally {
+        await probeClient.destroy().catch(() => undefined);
+      }
+
+      await targetDevice.setSettings({ ip: host, port });
+      if (model) {
+        await targetDevice.setStoreValue('model', model).catch(() => undefined);
+      }
+      if (androidVersion) {
+        await targetDevice.setStoreValue('androidVersion', androidVersion).catch(() => undefined);
+      }
+
+      await targetDevice.applyRepairedEndpoint(host, port);
+      this.log(`Repaired device "${targetDevice.getName()}" -> ${host}:${port}`);
+      return { repaired: true };
     });
   }
 }

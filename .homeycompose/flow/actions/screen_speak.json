@@ -1,0 +1,46 @@
+{
+  "title": {
+    "en": "Speak announcement on display",
+    "nl": "Spreek melding uit op scherm"
+  },
+  "titleFormatted": {
+    "en": "Speak [[text]] on display (locale: [[locale]])",
+    "nl": "Spreek [[text]] uit op scherm (taal: [[locale]])"
+  },
+  "hint": {
+    "en": "Speaks a text announcement through the display speakers via the Companion HTTP API (Fully Kiosk / WallPanel).",
+    "nl": "Spreekt een tekstmelding uit via de speakers van het scherm via de Companion HTTP API (Fully Kiosk / WallPanel)."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=signage-display"
+    },
+    {
+      "type": "text",
+      "name": "text",
+      "title": {
+        "en": "Text",
+        "nl": "Tekst"
+      },
+      "placeholder": {
+        "en": "Welcome!",
+        "nl": "Welkom!"
+      }
+    },
+    {
+      "type": "text",
+      "name": "locale",
+      "title": {
+        "en": "Language locale (optional)",
+        "nl": "Taalcode (optioneel)"
+      },
+      "placeholder": {
+        "en": "en-US",
+        "nl": "nl-NL"
+      },
+      "required": false
+    }
+  ]
+}

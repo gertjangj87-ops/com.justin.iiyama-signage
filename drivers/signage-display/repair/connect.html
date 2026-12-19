@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    .iiyama-section {
+      margin-bottom: 20px;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(128, 128, 128, 0.22);
+      background-color: rgba(128, 128, 128, 0.04);
+    }
+
+    .iiyama-section-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0 0 10px 0;
+    }
+
+    .iiyama-scan-controls {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      margin-bottom: 10px;
+    }
+
+    .iiyama-scan-controls .homey-form-group {
+      flex: 1;
+      margin-bottom: 0;
+    }
+
+    .iiyama-scan-btn {
+      white-space: nowrap;
+      height: 40px;
+      padding: 0 14px;
+    }
+
+    .iiyama-progress-wrap {
+      display: none;
+      margin: 10px 0;
+    }
+
+    .iiyama-progress-wrap.is-visible {
+      display: block;
+    }
+
+    .iiyama-progress-bar {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background-color: rgba(128, 128, 128, 0.2);
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .iiyama-progress-fill {
+      height: 100%;
+      width: 0%;
+      background-color: #0054a6;
+      transition: width 150ms ease;
+    }
+
+    .iiyama-scan-message {
+      font-size: 13px;
+      opacity: 0.85;
+      line-height: 1.4;
+    }
+
+    .iiyama-device-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .iiyama-device-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 84, 166, 0.28);
+      background-color: rgba(0, 84, 166, 0.06);
+    }
+
+    .iiyama-device-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .iiyama-device-name {
+      font-weight: 600;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .iiyama-device-meta {
+      font-size: 12px;
+      opacity: 0.8;
+      margin-top: 2px;
+    }
+
+    .iiyama-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .iiyama-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .iiyama-badge-brand {
+      background-color: #0054a6;
+      color: #ffffff;
+    }
+
+    .iiyama-badge-auth {
+      background-color: rgba(24, 128, 56, 0.16);
+      color: #137333;
+    }
+
+    .iiyama-badge-unauth {
+      background-color: rgba(234, 134, 0, 0.18);
+      color: #b06000;
+    }
+
+    .iiyama-add-btn {
+      padding: 6px 12px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .iiyama-status-box {
+      display: none;
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 8px;
+      background-color: rgba(0, 84, 166, 0.1);
+      border: 1px solid rgba(0, 84, 166, 0.35);
+      line-height: 1.45;
+    }
+
+    .iiyama-status-box.is-visible {
+      display: block;
+    }
+
+    .iiyama-status-title {
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .iiyama-error-box {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background-color: rgba(217, 48, 37, 0.1);
+      border: 1px solid rgba(217, 48, 37, 0.35);
+      color: #b3261e;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .iiyama-error-box.is-visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <header class="homey-header">
+    <h1 class="homey-title" data-i18n="repair.title">Repair iiyama Signage Connection</h1>
+    <p class="homey-subtitle" data-i18n="repair.subtitle">Reconnect to a new IP address or re-authorize USB debugging without losing Flows.</p>
+  </header>
+
+  <section class="iiyama-section">
+    <h2 class="iiyama-section-title" data-i18n="pair.scan_section_title">Automatic Network Scan</h2>
+
+    <div class="iiyama-scan-controls">
+      <div class="homey-form-group">
+        <label class="homey-form-label" for="subnet" data-i18n="pair.scan_subnet_label">Subnet (optional, leave empty for auto-detect)</label>
+        <input
+          class="homey-form-input"
+          id="subnet"
+          type="text"
+          autocomplete="off"
+          placeholder="e.g. 192.168.1.0/24"
+        />
+      </div>
+      <button id="scanBtn" class="homey-button-secondary-shadow iiyama-scan-btn" type="button" data-i18n="pair.scan_button">
+        Scan Network
+      </button>
+    </div>
+
+    <div id="progressWrap" class="iiyama-progress-wrap">
+      <div class="iiyama-progress-bar">
+        <div id="progressFill" class="iiyama-progress-fill"></div>
+      </div>
+    </div>
+
+    <div id="scanMessage" class="iiyama-scan-message"></div>
+    <div id="deviceList" class="iiyama-device-list"></div>
+  </section>
+
+  <section class="iiyama-section">
+    <h2 class="iiyama-section-title" data-i18n="pair.manual_section_title">Manual Connection</h2>
+
+    <form id="repairForm" class="homey-form">
+      <fieldset class="homey-form-fieldset">
+        <div class="homey-form-group">
+          <label class="homey-form-label" for="ip" data-i18n="pair.ip_label">IP Address</label>
+          <input
+            class="homey-form-input"
+            id="ip"
+            name="ip"
+            type="text"
+            inputmode="url"
+            autocomplete="off"
+            placeholder="192.168.1.50"
+            required
+          />
+        </div>
+
+        <div class="homey-form-group">
+          <label class="homey-form-label" for="port" data-i18n="pair.port_label">ADB Port</label>
+          <input
+            class="homey-form-input"
+            id="port"
+            name="port"
+            type="number"
+            min="1"
+            max="65535"
+            value="5555"
+            required
+          />
+        </div>
+      </fieldset>
+
+      <button id="repairBtn" class="homey-button-primary-full" type="submit" data-i18n="repair.reconnect_button">
+        Reconnect &amp; Save
+      </button>
+    </form>
+  </section>
+
+  <div id="statusBox" class="iiyama-status-box" role="status" aria-live="polite">
+    <div class="iiyama-status-title" id="statusTitle">Connecting via ADB...</div>
+    <div id="authNotice">
+      Look at the iiyama display and tap 'Always allow' on the USB debugging authorization prompt.
+    </div>
+  </div>
+
+  <div id="errorBox" class="iiyama-error-box" role="alert"></div>
+
+  <script type="text/javascript">
+    Homey.setTitle(Homey.__('repair.title'));
+
+    var subnetInput = document.getElementById('subnet');
+    var scanBtn = document.getElementById('scanBtn');
+    var progressWrap = document.getElementById('progressWrap');
+    var progressFill = document.getElementById('progressFill');
+    var scanMessage = document.getElementById('scanMessage');
+    var deviceList = document.getElementById('deviceList');
+
+    var ipInput = document.getElementById('ip');
+    var portInput = document.getElementById('port');
+    var repairForm = document.getElementById('repairForm');
+    var repairBtn = document.getElementById('repairBtn');
+    var statusBox = document.getElementById('statusBox');
+    var statusTitle = document.getElementById('statusTitle');
+    var authNotice = document.getElementById('authNotice');
+    var errorBox = document.getElementById('errorBox');
+
+    subnetInput.placeholder = Homey.__('pair.scan_subnet_placeholder');
+    ipInput.placeholder = Homey.__('pair.ip_placeholder');
+    statusTitle.textContent = Homey.__('pair.connecting');
+    authNotice.textContent = Homey.__('pair.auth_notice');
+
+    var discoveredByHost = {};
+    var isScanning = false;
+    var isConnecting = false;
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.classList.add('is-visible');
+    }
+
+    function clearError() {
+      errorBox.textContent = '';
+      errorBox.classList.remove('is-visible');
+    }
+
+    function setConnectingState(connecting) {
+      isConnecting = connecting;
+      repairBtn.disabled = connecting;
+      scanBtn.disabled = connecting || isScanning;
+      ipInput.disabled = connecting;
+      portInput.disabled = connecting;
+      subnetInput.disabled = connecting;
+
+      if (connecting) {
+        statusBox.classList.add('is-visible');
+        Homey.showLoadingOverlay();
+      } else {
+        statusBox.classList.remove('is-visible');
+        Homey.hideLoadingOverlay();
+      }
+    }
+
+    function createBadge(text, className) {
+      var span = document.createElement('span');
+      span.className = 'iiyama-badge ' + className;
+      span.textContent = text;
+      return span;
+    }
+
+    function renderDevices(devices) {
+      deviceList.innerHTML = '';
+
+      devices.forEach(function (dev) {
+        var card = document.createElement('div');
+        card.className = 'iiyama-device-card';
+
+        var info = document.createElement('div');
+        info.className = 'iiyama-device-info';
+
+        var title = document.createElement('div');
+        title.className = 'iiyama-device-name';
+        title.textContent = dev.model || Homey.__('pair.device_unknown_adb');
+        info.appendChild(title);
+
+        var metaParts = [dev.host + ':' + dev.port];
+        if (dev.manufacturer) {
+          metaParts.push(dev.manufacturer);
+        }
+        if (dev.androidVersion) {
+          metaParts.push('Android ' + dev.androidVersion);
+        }
+
+        var meta = document.createElement('div');
+        meta.className = 'iiyama-device-meta';
+        meta.textContent = metaParts.join(' · ');
+        info.appendChild(meta);
+
+        var badges = document.createElement('div');
+        badges.className = 'iiyama-badges';
+        if (dev.isIiyama) {
+          badges.appendChild(createBadge(Homey.__('pair.badge_iiyama'), 'iiyama-badge-brand'));
+        }
+        if (dev.status === 'authorized') {
+          badges.appendChild(createBadge(Homey.__('pair.badge_authorized'), 'iiyama-badge-auth'));
+        } else {
+          badges.appendChild(createBadge(Homey.__('pair.badge_unauthorized'), 'iiyama-badge-unauth'));
+        }
+        info.appendChild(badges);
+
+        card.appendChild(info);
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'homey-button-primary-shadow iiyama-add-btn';
+        btn.textContent = Homey.__('repair.use_button');
+        btn.disabled = isConnecting;
+        btn.addEventListener('click', function () {
+          ipInput.value = dev.host;
+          portInput.value = String(dev.port);
+          repairDevice(dev.host, dev.port);
+        });
+
+        card.appendChild(btn);
+        deviceList.appendChild(card);
+      });
+    }
+
+    function repairDevice(ip, port) {
+      clearError();
+
+      if (!ip) {
+        showError(Homey.__('pair.error_invalid_ip'));
+        return;
+      }
+      if (!Number.isFinite(port) || port < 1 || port > 65535) {
+        showError(Homey.__('pair.error_invalid_port'));
+        return;
+      }
+
+      setConnectingState(true);
+
+      Homey.emit('repair_connect', { ip: ip, port: port })
+        .then(function () {
+          Homey.done();
+        })
+        .catch(function (err) {
+          setConnectingState(false);
+          var message = (err && err.message) ? err.message : Homey.__('pair.error_connect_failed');
+          showError(message);
+        });
+    }
+
+    function startNetworkScan() {
+      if (isScanning || isConnecting) {
+        return;
+      }
+      clearError();
+
+      var port = parseInt(portInput.value, 10) || 5555;
+      var subnet = subnetInput.value.trim();
+
+      isScanning = true;
+      discoveredByHost = {};
+      deviceList.innerHTML = '';
+      scanBtn.disabled = true;
+      scanBtn.textContent = Homey.__('pair.scanning_button');
+      progressWrap.classList.add('is-visible');
+      progressFill.style.width = '4%';
+      scanMessage.textContent = Homey.__('pair.scanning_button');
+
+      Homey.emit('scan_network', { port: port, subnet: subnet })
+        .then(function (result) {
+          isScanning = false;
+          scanBtn.disabled = isConnecting;
+          scanBtn.textContent = Homey.__('pair.rescan_button');
+          progressWrap.classList.remove('is-visible');
+
+          var devices = (result && Array.isArray(result.devices)) ? result.devices : [];
+          var subnetsText = (result && Array.isArray(result.subnets) && result.subnets.length > 0)
+            ? result.subnets.join(', ')
+            : 'LAN';
+
+          renderDevices(devices);
+
+          if (devices.length > 0) {
+            scanMessage.textContent = Homey.__('pair.scan_complete_found', {
+              count: String(devices.length),
+              subnets: subnetsText
+            });
+          } else {
+            scanMessage.textContent = Homey.__('pair.scan_complete_empty', {
+              subnets: subnetsText,
+              port: String(port)
+            });
+          }
+        })
+        .catch(function (err) {
+          isScanning = false;
+          scanBtn.disabled = isConnecting;
+          scanBtn.textContent = Homey.__('pair.scan_button');
+          progressWrap.classList.remove('is-visible');
+          scanMessage.textContent = '';
+          var message = (err && err.message) ? err.message : Homey.__('pair.scan_error');
+          showError(message);
+        });
+    }
+
+    Homey.on('scan_progress', function (progress) {
+      if (!isScanning || !progress) {
+        return;
+      }
+      var pct = progress.total > 0 ? Math.min(100, Math.round((progress.scanned / progress.total) * 100)) : 0;
+      progressFill.style.width = Math.max(4, pct) + '%';
+      var subnetsText = Array.isArray(progress.subnets) ? progress.subnets.join(', ') : 'LAN';
+      scanMessage.textContent = Homey.__('pair.scan_progress', {
+        subnets: subnetsText,
+        scanned: String(progress.scanned),
+        total: String(progress.total)
+      });
+    });
+
+    Homey.on('scan_device', function (device) {
+      if (!device || !device.host) {
+        return;
+      }
+      discoveredByHost[device.host] = device;
+      renderDevices(Object.keys(discoveredByHost).map(function (k) {
+        return discoveredByHost[k];
+      }));
+    });
+
+    scanBtn.addEventListener('click', startNetworkScan);
+
+    repairForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var ip = ipInput.value.trim();
+      var port = parseInt(portInput.value, 10);
+      repairDevice(ip, port);
+    });
+
+    Homey.emit('get_current_settings')
+      .then(function (current) {
+        if (current && current.ip) {
+          ipInput.value = current.ip;
+        }
+        if (current && current.port) {
+          portInput.value = String(current.port);
+        }
+      })
+      .catch(function () {})
+      .finally(function () {
+        Homey.ready();
+        startNetworkScan();
+      });
+  </script>
+</body>
+</html>

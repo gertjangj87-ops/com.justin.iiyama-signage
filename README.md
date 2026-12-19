@@ -31,14 +31,21 @@ A **Homey Apps SDK v3** community app (TypeScript + Homey Compose) for controlli
   - **Webcam Snapshot (`Homey.Image`):** Live JPEG photo via ADB V4L2 (`/vendor/bin/v4l2-ctl` + `/dev/video*`) or Companion HTTP API (`getCamshot`).
 
 ### Flow Cards
+**Trigger cards (WHEN):**
+- `foreground_app_changed` — Fires whenever the active foreground Android app changes on the display (provides `package_name` and `previous_package_name` tokens).
+
 **Action cards (THEN):**
 - `led_set_effect` — Set the LED ring to `solid`, `blink`, or `pulse` in a chosen color with optional speed (ms).
 - `led_stop_effect` — Stop an active `blink` or `pulse` effect and return to solid color.
 - `led_notify` — Flash the LED ring in a chosen color a specified number of times and restore the exact previous power, color, brightness, and effect state.
 - `screen_launch_app` — Launch an Android app by package name (e.g. `com.android.chrome`).
-- `screen_open_url` — Open an `http://` or `https://` URL on the display.
+- `screen_open_url` — Open an `http://` or `https://` URL on the display (loads directly inside Fully Kiosk / WallPanel when Companion API is configured, with automatic Android `VIEW` intent fallback).
 - `screen_restart_app` — Force-stop and relaunch an Android app.
 - `screen_send_keyevent` — Send an Android keycode via ADB (e.g. `3`=Home, `4`=Back, `24`=Vol+, `25`=Vol-, `85`=Play/Pause).
+- `screen_set_orientation` — Lock display rotation (`0°`, `90°`, `180°`, `270°`) or enable automatic rotation.
+- `screen_set_timeout` — Set the Android screen standby timeout (`0` = never sleep, or `15`–`86400` seconds).
+- `kiosk_screensaver` — Start or stop the kiosk screensaver via Fully Kiosk Browser / WallPanel Companion API.
+- `screen_speak` — Speak a text announcement on the display via Fully Kiosk Browser / WallPanel Text-to-Speech (optional locale, e.g. `en_US` or `nl_NL`).
 - `screen_reboot` — Reboot the display via ADB.
 - `screen_take_screenshot` — Capture a fresh display screenshot and update the Homey screenshot image.
 - `camera_take_snapshot` — Capture a fresh webcam snapshot and update the Homey webcam image.
@@ -47,6 +54,9 @@ A **Homey Apps SDK v3** community app (TypeScript + Homey Compose) for controlli
 - `screen_is_on` — Check whether the display screen (`onoff.screen`) is currently on.
 - `motion_is_detected` — Check whether motion / presence (`alarm_motion`) is currently active.
 - `app_is_foreground` — Check via ADB whether a specific Android app (package name) is currently in the foreground.
+
+### Device Repair (`Try to Repair`)
+If your display's IP address changes or USB debugging needs to be re-authorized, use Homey's **Try to Repair** option in the device's maintenance menu to re-scan the LAN and reconnect without deleting the device or breaking existing Flows.
 
 ---
 

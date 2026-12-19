@@ -58,6 +58,56 @@
     "url": "https://github.com/gertjangj87-ops/com.justin.iiyama-signage/issues"
   },
   "flow": {
+    "triggers": [
+      {
+        "title": {
+          "en": "Foreground app changed",
+          "nl": "Voorgrond-app is gewijzigd"
+        },
+        "titleFormatted": {
+          "en": "Foreground app changed",
+          "nl": "Voorgrond-app is gewijzigd"
+        },
+        "hint": {
+          "en": "Triggers when a different Android app comes to the foreground (useful as a kiosk watchdog).",
+          "nl": "Wordt getriggerd zodra een andere Android-app naar de voorgrond komt (handig als kiosk-watchdog)."
+        },
+        "tokens": [
+          {
+            "name": "package_name",
+            "type": "string",
+            "title": {
+              "en": "Current app package",
+              "nl": "Huidige app package"
+            },
+            "example": {
+              "en": "de.ozerov.fully",
+              "nl": "de.ozerov.fully"
+            }
+          },
+          {
+            "name": "previous_package_name",
+            "type": "string",
+            "title": {
+              "en": "Previous app package",
+              "nl": "Vorige app package"
+            },
+            "example": {
+              "en": "com.android.launcher3",
+              "nl": "com.android.launcher3"
+            }
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          }
+        ],
+        "id": "foreground_app_changed"
+      }
+    ],
     "conditions": [
       {
         "title": {
@@ -160,6 +210,52 @@
           }
         ],
         "id": "camera_take_snapshot"
+      },
+      {
+        "title": {
+          "en": "Control kiosk screensaver",
+          "nl": "Bedien kiosk-screensaver"
+        },
+        "titleFormatted": {
+          "en": "[[action]] kiosk screensaver",
+          "nl": "Kiosk-screensaver [[action]]"
+        },
+        "hint": {
+          "en": "Starts or stops the screensaver via the Companion HTTP API (Fully Kiosk Browser / WallPanel).",
+          "nl": "Start of stopt de screensaver via de Companion HTTP API (Fully Kiosk Browser / WallPanel)."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          },
+          {
+            "type": "dropdown",
+            "name": "action",
+            "title": {
+              "en": "Action",
+              "nl": "Actie"
+            },
+            "values": [
+              {
+                "id": "start",
+                "title": {
+                  "en": "Start",
+                  "nl": "Starten"
+                }
+              },
+              {
+                "id": "stop",
+                "title": {
+                  "en": "Stop",
+                  "nl": "Stoppen"
+                }
+              }
+            ]
+          }
+        ],
+        "id": "kiosk_screensaver"
       },
       {
         "title": {
@@ -484,6 +580,157 @@
       },
       {
         "title": {
+          "en": "Set display orientation",
+          "nl": "Stel schermoriëntatie in"
+        },
+        "titleFormatted": {
+          "en": "Set display orientation to [[orientation]]",
+          "nl": "Zet schermoriëntatie op [[orientation]]"
+        },
+        "hint": {
+          "en": "Locks the Android screen rotation to landscape/portrait or enables automatic rotation.",
+          "nl": "Vergrendelt de Android-schermrotatie op liggend/staand of schakelt automatisch draaien in."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          },
+          {
+            "type": "dropdown",
+            "name": "orientation",
+            "title": {
+              "en": "Orientation",
+              "nl": "Oriëntatie"
+            },
+            "values": [
+              {
+                "id": "auto",
+                "title": {
+                  "en": "Automatic",
+                  "nl": "Automatisch"
+                }
+              },
+              {
+                "id": "0",
+                "title": {
+                  "en": "Landscape (0°)",
+                  "nl": "Liggend (0°)"
+                }
+              },
+              {
+                "id": "90",
+                "title": {
+                  "en": "Portrait (90°)",
+                  "nl": "Staand (90°)"
+                }
+              },
+              {
+                "id": "180",
+                "title": {
+                  "en": "Landscape inverted (180°)",
+                  "nl": "Liggend omgekeerd (180°)"
+                }
+              },
+              {
+                "id": "270",
+                "title": {
+                  "en": "Portrait inverted (270°)",
+                  "nl": "Staand omgekeerd (270°)"
+                }
+              }
+            ]
+          }
+        ],
+        "id": "screen_set_orientation"
+      },
+      {
+        "title": {
+          "en": "Set screen standby timeout",
+          "nl": "Stel scherm-standby timeout in"
+        },
+        "titleFormatted": {
+          "en": "Set screen standby timeout to [[seconds]] seconds",
+          "nl": "Zet scherm-standby timeout op [[seconds]] seconden"
+        },
+        "hint": {
+          "en": "Sets Android screen_off_timeout in seconds (15 - 86400). Use 0 to stay awake indefinitely.",
+          "nl": "Stelt Android screen_off_timeout in seconden in (15 - 86400). Gebruik 0 om altijd wakker te blijven."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          },
+          {
+            "type": "number",
+            "name": "seconds",
+            "title": {
+              "en": "Seconds (0 = never)",
+              "nl": "Seconden (0 = nooit)"
+            },
+            "placeholder": {
+              "en": "300",
+              "nl": "300"
+            },
+            "min": 0,
+            "max": 86400,
+            "step": 15
+          }
+        ],
+        "id": "screen_set_timeout"
+      },
+      {
+        "title": {
+          "en": "Speak announcement on display",
+          "nl": "Spreek melding uit op scherm"
+        },
+        "titleFormatted": {
+          "en": "Speak [[text]] on display (locale: [[locale]])",
+          "nl": "Spreek [[text]] uit op scherm (taal: [[locale]])"
+        },
+        "hint": {
+          "en": "Speaks a text announcement through the display speakers via the Companion HTTP API (Fully Kiosk / WallPanel).",
+          "nl": "Spreekt een tekstmelding uit via de speakers van het scherm via de Companion HTTP API (Fully Kiosk / WallPanel)."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=signage-display"
+          },
+          {
+            "type": "text",
+            "name": "text",
+            "title": {
+              "en": "Text",
+              "nl": "Tekst"
+            },
+            "placeholder": {
+              "en": "Welcome!",
+              "nl": "Welkom!"
+            }
+          },
+          {
+            "type": "text",
+            "name": "locale",
+            "title": {
+              "en": "Language locale (optional)",
+              "nl": "Taalcode (optioneel)"
+            },
+            "placeholder": {
+              "en": "en-US",
+              "nl": "nl-NL"
+            },
+            "required": false
+          }
+        ],
+        "id": "screen_speak"
+      },
+      {
+        "title": {
           "en": "Update screenshot image",
           "nl": "Werk screenshot-afbeelding bij"
         },
@@ -580,6 +827,11 @@
         "xlarge": "/drivers/signage-display/assets/images/xlarge.png"
       },
       "pair": [
+        {
+          "id": "connect"
+        }
+      ],
+      "repair": [
         {
           "id": "connect"
         }

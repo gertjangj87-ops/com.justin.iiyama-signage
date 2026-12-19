@@ -1,5 +1,6 @@
 import { validateHost, validatePort } from '../adb/AdbClient.js';
 import { extractValidJpeg } from '../camera/AdbCameraController.js';
+import { validateOpenUrl } from '../display/DisplayController.js';
 
 export type CompanionApiType = 'fully' | 'wallpanel';
 
@@ -69,6 +70,53 @@ export class CompanionApiClient {
       return this.fetchFullyDeviceInfo();
     }
     return this.fetchWallPanelState();
+  }
+
+  /**
+   * Load an HTTP(S) URL directly inside the kiosk browser (Fully Kiosk `loadURL` / WallPanel `/api/command`).
+   */
+  public async loadUrl(url: string): Promise<void> {
+    const safeUrl = validateOpenUrl(url);
+    if (this.type === 'fully') {
+      await this.executeFullyCommand('loadURL', { url: safeUrl });
+      return;
+    }
+    await this.executeWallPanelCommand({ url: safeUrl });
+  }
+
+  /**
+   * Start or stop the kiosk screensaver (Fully Kiosk `startScreensaver` / `stopScreensaver`).
+   */
+  public async setScreensaver(active: boolean): Promise<void> {
+    if (this.type === 'fully') {
+      await this.executeFullyCommand(active ? 'startScreensaver' : 'stopScreensaver');
+      return;
+    }
+    await this.executeWallPanelCommand({ wake: !active });
+  }
+
+  /**
+   * Speak a text announcement on the display via Companion Text-to-Speech.
+   */
+  public async speak(text: string, locale?: string): Promise<void> {
+    const trimmed = text.trim();
+    if (!trimmed) {
+      throw new Error('Speech text must not be empty');
+    }
+    if (trimmed.length > 500) {
+      throw new Error('Speech text must not exceed 500 characters');
+    }
+
+    if (this.type === 'fully') {
+      const params: Record<string, string> = { text: trimmed };
+      if (locale && /^[a-zA-Z]{2,3}(?:[_-][a-zA-Z]{2})?$/.test(locale.trim())) {
+        params.locale = locale.trim();
+      }
+      await this.executeFullyCommand('textToSpeech', params);
+      return;
+    }
+
+    await this.executeWallPanelCommand({ speak: trimmed });
   }
 
   private buildFullyUrl(cmd: string, extraParams: Record<string, string> = {}): string {
@@ -176,6 +224,47 @@ export class CompanionApiClient {
     };
   }
 
+  private async executeFullyCommand(cmd: string, extraParams: Record<string, string> = {}): Promise<void> {
+    const url = this.buildFullyUrl(cmd, { ...extraParams, type: 'json' });
+    const res = await fetch(url, { signal: AbortSignal.timeout(this.timeoutMs) });
+    if (res.status === 401 || res.status === 403) {
+      throw new Error(
+        `Fully Kiosk authentication failed (HTTP ${res.status}): check your Remote Admin password.`,
+      );
+    }
+    if (!res.ok) {
+      throw new Error(`Fully Kiosk ${cmd} HTTP ${res.status}`);
+    }
+    const text = (await res.text()).trim();
+    if (text.startsWith('{')) {
+      const data = JSON.parse(text) as Record<string, unknown>;
+      if (data.status === 'Error') {
+        throw new Error(`Fully Kiosk ${cmd} error: ${String(data.statustext ?? 'unknown error')}`);
+      }
+    } else if (/please login|fully remote admin/i.test(text)) {
+      throw new Error('Fully Kiosk authentication failed: check your Remote Admin password.');
+    }
+  }
+
+  private async executeWallPanelCommand(payload: Record<string, unknown>): Promise<void> {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (this.password) {
+      headers.Authorization = `Bearer ${this.password}`;
+    }
+
+    const res = await fetch(`http://${this.host}:${this.port}/api/command`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(this.timeoutMs),
+    });
+    if (!res.ok) {
+      throw new Error(`WallPanel command HTTP ${res.status}`);
+    }
+  }
+
   private async fetchWallPanelCamshot(): Promise<Buffer> {
     const headers: Record<string, string> = {};
     if (this.password) {
@@ -211,23 +300,26 @@ export class CompanionApiClient {
       }
 
       const reader = streamRes.body.getReader();
-      let chunks: Buffer = Buffer.alloc(0);
-      const maxBytes = 1024 * 1024; // 1 MB safety cap
+      try {
+        let chunks: Buffer = Buffer.alloc(0);
+        const maxBytes = 1024 * 1024; // 1 MB safety cap
 
-      while (chunks.length < maxBytes) {
-        const { done, value } = await reader.read();
-        if (done) {
-          break;
+        while (chunks.length < maxBytes) {
+          const { done, value } = await reader.read();
+          if (done) {
+            break;
+          }
+          chunks = Buffer.concat([chunks, Buffer.from(value)]);
+          const frame = extractFirstCompleteJpeg(chunks);
+          if (frame) {
+            return frame;
+          }
         }
-        chunks = Buffer.concat([chunks, Buffer.from(value)]);
-        const frame = extractFirstCompleteJpeg(chunks);
-        if (frame) {
-          controller.abort();
-          return frame;
-        }
+
+        throw new Error('No complete JPEG frame received from WallPanel MJPEG stream');
+      } finally {
+        await reader.cancel().catch(() => undefined);
       }
-
-      throw new Error('No complete JPEG frame received from WallPanel MJPEG stream');
     } finally {
       clearTimeout(timer);
       controller.abort();

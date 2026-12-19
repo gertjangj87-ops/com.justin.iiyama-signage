@@ -1,0 +1,36 @@
+{
+  "title": {
+    "en": "Set screen standby timeout",
+    "nl": "Stel scherm-standby timeout in"
+  },
+  "titleFormatted": {
+    "en": "Set screen standby timeout to [[seconds]] seconds",
+    "nl": "Zet scherm-standby timeout op [[seconds]] seconden"
+  },
+  "hint": {
+    "en": "Sets Android screen_off_timeout in seconds (15 - 86400). Use 0 to stay awake indefinitely.",
+    "nl": "Stelt Android screen_off_timeout in seconden in (15 - 86400). Gebruik 0 om altijd wakker te blijven."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=signage-display"
+    },
+    {
+      "type": "number",
+      "name": "seconds",
+      "title": {
+        "en": "Seconds (0 = never)",
+        "nl": "Seconden (0 = nooit)"
+      },
+      "placeholder": {
+        "en": "300",
+        "nl": "300"
+      },
+      "min": 0,
+      "max": 86400,
+      "step": 15
+    }
+  ]
+}

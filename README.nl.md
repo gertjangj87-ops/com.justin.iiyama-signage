@@ -31,14 +31,21 @@ Een **Homey SDK v3** community-app (TypeScript + Homey Compose) voor het rechtst
   - **Webcam-foto (`Homey.Image`):** Live JPEG-snapshot via Pure ADB V4L2 (`/vendor/bin/v4l2-ctl` + `/dev/video*`) of Companion HTTP API (`getCamshot`).
 
 ### Flow-kaarten
+**Triggerkaarten (ALS):**
+- `foreground_app_changed` — Wordt geactiveerd zodra de voorgrond-app op het scherm wijzigt (levert de tags `package_name` en `previous_package_name`).
+
 **Actiekaarten (DAN):**
 - `led_set_effect` — Zet de LED-ring op `solid`, `blink` of `pulse` met kleur en optionele snelheid (ms).
 - `led_stop_effect` — Stop een lopend `blink`- of `pulse`-effect en keer terug naar vaste kleur.
 - `led_notify` — Laat de LED-ring een opgegeven aantal keer knipperen in een kleur en herstel exact de vorige status.
 - `screen_launch_app` — Open een Android-app op basis van package name (bijv. `com.android.chrome`).
-- `screen_open_url` — Open een `http://` of `https://` URL op het scherm.
+- `screen_open_url` — Open een `http://` of `https://` URL op het scherm (laadt direct in Fully Kiosk / WallPanel indien Companion API is geconfigureerd, met automatische ADB `VIEW`-intent fallback).
 - `screen_restart_app` — Force-stop en herstart een Android-app.
 - `screen_send_keyevent` — Stuur een Android keycode via ADB (bijv. `3`=Home, `4`=Terug, `24`=Vol+, `25`=Vol-, `85`=Play/Pauze).
+- `screen_set_orientation` — Vergrendel de schermoriëntatie (`0°`, `90°`, `180°`, `270°`) of schakel automatische rotatie in.
+- `screen_set_timeout` — Stel de scherm-standby time-out in (`0` = nooit uitschakelen, of `15`–`86400` seconden).
+- `kiosk_screensaver` — Start of stop de kiosk-screensaver via Fully Kiosk Browser / WallPanel Companion API.
+- `screen_speak` — Spreek een melding uit op het scherm via Fully Kiosk Browser / WallPanel Text-to-Speech (optionele taalcode, bijv. `nl_NL` of `en_US`).
 - `screen_reboot` — Herstart het iiyama-scherm via ADB.
 - `screen_take_screenshot` — Maak direct een nieuwe schermopname en werk de screenshot-afbeelding bij.
 - `camera_take_snapshot` — Maak direct een nieuwe webcam-foto en werk de webcam-afbeelding bij.
@@ -47,6 +54,9 @@ Een **Homey SDK v3** community-app (TypeScript + Homey Compose) voor het rechtst
 - `screen_is_on` — Controleer of het scherm (`onoff.screen`) aan of uit staat.
 - `motion_is_detected` — Controleer of beweging/aanwezigheid (`alarm_motion`) actief is.
 - `app_is_foreground` — Controleer via ADB of een specifieke Android-app op de voorgrond draait.
+
+### Apparaat herstellen (`Probeer te repareren`)
+Als het IP-adres van het scherm verandert of USB-foutopsporing opnieuw geautoriseerd moet worden, gebruik je in Homey **Onderhoud → Probeer te repareren** om het netwerk opnieuw te scannen en te verbinden zonder je apparaat of Flows te verliezen.
 
 ---
 

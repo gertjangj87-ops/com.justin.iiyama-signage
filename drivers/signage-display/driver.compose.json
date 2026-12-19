@@ -75,6 +75,11 @@
       "id": "connect"
     }
   ],
+  "repair": [
+    {
+      "id": "connect"
+    }
+  ],
   "settings": [
     {
       "type": "group",

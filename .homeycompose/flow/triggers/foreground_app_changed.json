@@ -1,0 +1,47 @@
+{
+  "title": {
+    "en": "Foreground app changed",
+    "nl": "Voorgrond-app is gewijzigd"
+  },
+  "titleFormatted": {
+    "en": "Foreground app changed",
+    "nl": "Voorgrond-app is gewijzigd"
+  },
+  "hint": {
+    "en": "Triggers when a different Android app comes to the foreground (useful as a kiosk watchdog).",
+    "nl": "Wordt getriggerd zodra een andere Android-app naar de voorgrond komt (handig als kiosk-watchdog)."
+  },
+  "tokens": [
+    {
+      "name": "package_name",
+      "type": "string",
+      "title": {
+        "en": "Current app package",
+        "nl": "Huidige app package"
+      },
+      "example": {
+        "en": "de.ozerov.fully",
+        "nl": "de.ozerov.fully"
+      }
+    },
+    {
+      "name": "previous_package_name",
+      "type": "string",
+      "title": {
+        "en": "Previous app package",
+        "nl": "Vorige app package"
+      },
+      "example": {
+        "en": "com.android.launcher3",
+        "nl": "com.android.launcher3"
+      }
+    }
+  ],
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=signage-display"
+    }
+  ]
+}

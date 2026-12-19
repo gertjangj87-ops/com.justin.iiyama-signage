@@ -173,14 +173,26 @@ export class AdbClient implements AdbShellExecutor {
 
   /**
    * Update host/port (e.g. from device settings) and reconnect if not destroyed.
+   * Schedules automatic backoff reconnect if the new endpoint is temporarily unreachable.
    */
   public async updateEndpoint(host: string, port: number): Promise<void> {
     this.host = validateHost(host);
     this.port = validatePort(port);
     this.reconnectAttempts = 0;
+    this.clearReconnectTimer();
     await this.closeActiveConnection('Endpoint updated');
     if (!this.destroyed && !this.manuallyDisconnected) {
-      await this.connect();
+      try {
+        await this.connect();
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        this.log(`AdbClient(${this.host}:${this.port}): reconnect after endpoint update failed: ${msg}`);
+        this.onDisconnected?.(msg);
+        if (this.autoReconnect) {
+          this.scheduleReconnect();
+        }
+        throw err;
+      }
     }
   }
 

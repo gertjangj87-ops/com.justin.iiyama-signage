@@ -31,6 +31,12 @@
     "error_invalid_port": "Poort moet een getal tussen 1 en 65535 zijn.",
     "error_connect_failed": "Kan geen ADB-verbinding maken met het scherm."
   },
+  "repair": {
+    "title": "iiyama Signage-verbinding herstellen",
+    "subtitle": "Verbind opnieuw met een nieuw IP-adres of autoriseer USB-foutopsporing opnieuw zonder Flows te verliezen.",
+    "reconnect_button": "Opnieuw verbinden & opslaan",
+    "use_button": "Gebruik"
+  },
   "device": {
     "unavailable_disconnected": "ADB-verbinding verbroken. Opnieuw verbinden...",
     "unavailable_no_ip": "Geen IP-adres ingesteld in de apparaatinstellingen.",

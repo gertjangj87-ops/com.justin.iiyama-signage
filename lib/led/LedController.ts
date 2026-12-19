@@ -70,6 +70,7 @@ const MAX_NOTIFY_DURATION_MS = 5000;
 export abstract class BaseLedController implements LedController {
   protected readonly log: (...args: unknown[]) => void;
   protected state: LedState;
+  private lastNonZeroBrightness: number;
 
   private activeEffectOptions: LedEffectOptions | undefined;
   private preNotifySnapshot: EffectSnapshot | null = null;
@@ -88,6 +89,7 @@ export abstract class BaseLedController implements LedController {
       brightness: clampPercent(options.initialState?.brightness ?? 100),
       effect: options.initialState?.effect ?? 'solid',
     };
+    this.lastNonZeroBrightness = this.state.brightness > 0 ? this.state.brightness : 100;
   }
 
   public getState(): LedState {
@@ -102,6 +104,11 @@ export abstract class BaseLedController implements LedController {
     this.state.on = powerOn;
     this.state.effect = 'solid';
     this.activeEffectOptions = undefined;
+
+    // Restore last non-zero brightness when turning back on after dimming to 0
+    if (powerOn && this.state.brightness <= 0) {
+      this.state.brightness = this.lastNonZeroBrightness > 0 ? this.lastNonZeroBrightness : 100;
+    }
 
     await this.applyPower(powerOn, this.getState());
   }
@@ -122,6 +129,10 @@ export abstract class BaseLedController implements LedController {
     this.state.brightness = safeBrightness;
     this.state.effect = 'solid';
     this.activeEffectOptions = undefined;
+
+    if (safeBrightness > 0) {
+      this.lastNonZeroBrightness = safeBrightness;
+    }
 
     if (safeBrightness <= 0) {
       this.state.on = false;

@@ -305,4 +305,121 @@ describe('CompanionApiClient (Fully Kiosk & WallPanel)', () => {
     assert.equal(extracted[extracted.length - 2], 0xff);
     assert.equal(extracted[extracted.length - 1], 0xd9);
   });
+
+  it('executes Fully Kiosk loadUrl, setScreensaver, and speak commands with input validation', async () => {
+    const received: Array<{ cmd: string | null; url: string | null; text: string | null; locale: string | null }> = [];
+    const server = createServer((req, res) => {
+      const parsed = new URL(req.url ?? '/', 'http://127.0.0.1');
+      received.push({
+        cmd: parsed.searchParams.get('cmd'),
+        url: parsed.searchParams.get('url'),
+        text: parsed.searchParams.get('text'),
+        locale: parsed.searchParams.get('locale'),
+      });
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'OK', statustext: 'Done' }));
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+    const port = (server.address() as AddressInfo).port;
+
+    try {
+      const client = new CompanionApiClient({
+        type: 'fully',
+        host: '127.0.0.1',
+        port,
+        password: 'secret',
+      });
+
+      await client.loadUrl('https://my.homey.app/dashboards/1');
+      await client.setScreensaver(true);
+      await client.setScreensaver(false);
+      await client.speak('Welcome home!', 'en_US');
+      await client.speak('Invalid locale ignored', 'en;rm -rf /');
+
+      await assert.rejects(() => client.loadUrl('file:///etc/passwd'), /Unsupported URL scheme/);
+      await assert.rejects(() => client.speak('   '), /must not be empty/);
+      await assert.rejects(() => client.speak('x'.repeat(501)), /500 characters/);
+
+      assert.deepEqual(received, [
+        { cmd: 'loadURL', url: 'https://my.homey.app/dashboards/1', text: null, locale: null },
+        { cmd: 'startScreensaver', url: null, text: null, locale: null },
+        { cmd: 'stopScreensaver', url: null, text: null, locale: null },
+        { cmd: 'textToSpeech', url: null, text: 'Welcome home!', locale: 'en_US' },
+        { cmd: 'textToSpeech', url: null, text: 'Invalid locale ignored', locale: null },
+      ]);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it('executes WallPanel POST /api/command actions and extracts MJPEG stream snapshot cleanly', async () => {
+    const sampleJpeg = makeTestJpeg(48, 36, 130);
+    const postedPayloads: Array<{ auth: string | undefined; body: unknown }> = [];
+
+    const server = createServer((req, res) => {
+      if (req.url === '/api/command' && req.method === 'POST') {
+        const chunks: Buffer[] = [];
+        req.on('data', (c: Buffer) => chunks.push(c));
+        req.on('end', () => {
+          postedPayloads.push({
+            auth: req.headers.authorization,
+            body: JSON.parse(Buffer.concat(chunks).toString('utf8')),
+          });
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end('{}');
+        });
+        return;
+      }
+      if (req.url === '/api/camera/snapshot') {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      if (req.url === '/api/camera/stream') {
+        res.writeHead(200, { 'Content-Type': 'multipart/x-mixed-replace; boundary=frame' });
+        res.write('--frame\r\nContent-Type: image/jpeg\r\n\r\n');
+        res.write(sampleJpeg);
+        res.write('\r\n--frame\r\n');
+        // Intentionally leave stream open briefly; client must cancel reader cleanly
+        const t = setTimeout(() => res.end(), 1500);
+        res.on('close', () => clearTimeout(t));
+        return;
+      }
+      res.writeHead(404);
+      res.end();
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+    const port = (server.address() as AddressInfo).port;
+
+    try {
+      const client = new CompanionApiClient({
+        type: 'wallpanel',
+        host: '127.0.0.1',
+        port,
+        password: 'wp-token',
+      });
+
+      await client.loadUrl('https://homey.app');
+      await client.setScreensaver(true);
+      await client.setScreensaver(false);
+      await client.speak('Motion detected');
+
+      assert.deepEqual(postedPayloads, [
+        { auth: 'Bearer wp-token', body: { url: 'https://homey.app/' } },
+        { auth: 'Bearer wp-token', body: { wake: false } },
+        { auth: 'Bearer wp-token', body: { wake: true } },
+        { auth: 'Bearer wp-token', body: { speak: 'Motion detected' } },
+      ]);
+
+      const shot = await client.getCamshot();
+      assert.equal(shot[0], 0xff);
+      assert.equal(shot[1], 0xd8);
+      assert.equal(shot[shot.length - 2], 0xff);
+      assert.equal(shot[shot.length - 1], 0xd9);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
 });

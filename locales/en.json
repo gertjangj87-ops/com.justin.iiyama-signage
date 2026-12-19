@@ -31,6 +31,12 @@
     "error_invalid_port": "Port must be a number between 1 and 65535.",
     "error_connect_failed": "Could not connect to the display via ADB."
   },
+  "repair": {
+    "title": "Repair iiyama Signage Connection",
+    "subtitle": "Reconnect to a new IP address or re-authorize USB debugging without losing your Flows.",
+    "reconnect_button": "Reconnect & Save",
+    "use_button": "Use"
+  },
   "device": {
     "unavailable_disconnected": "ADB connection lost. Reconnecting...",
     "unavailable_no_ip": "No IP address configured in device settings.",

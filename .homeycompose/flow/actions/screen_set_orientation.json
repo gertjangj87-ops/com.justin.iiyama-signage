@@ -1,0 +1,66 @@
+{
+  "title": {
+    "en": "Set display orientation",
+    "nl": "Stel schermoriëntatie in"
+  },
+  "titleFormatted": {
+    "en": "Set display orientation to [[orientation]]",
+    "nl": "Zet schermoriëntatie op [[orientation]]"
+  },
+  "hint": {
+    "en": "Locks the Android screen rotation to landscape/portrait or enables automatic rotation.",
+    "nl": "Vergrendelt de Android-schermrotatie op liggend/staand of schakelt automatisch draaien in."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=signage-display"
+    },
+    {
+      "type": "dropdown",
+      "name": "orientation",
+      "title": {
+        "en": "Orientation",
+        "nl": "Oriëntatie"
+      },
+      "values": [
+        {
+          "id": "auto",
+          "title": {
+            "en": "Automatic",
+            "nl": "Automatisch"
+          }
+        },
+        {
+          "id": "0",
+          "title": {
+            "en": "Landscape (0°)",
+            "nl": "Liggend (0°)"
+          }
+        },
+        {
+          "id": "90",
+          "title": {
+            "en": "Portrait (90°)",
+            "nl": "Staand (90°)"
+          }
+        },
+        {
+          "id": "180",
+          "title": {
+            "en": "Landscape inverted (180°)",
+            "nl": "Liggend omgekeerd (180°)"
+          }
+        },
+        {
+          "id": "270",
+          "title": {
+            "en": "Portrait inverted (270°)",
+            "nl": "Staand omgekeerd (270°)"
+          }
+        }
+      ]
+    }
+  ]
+}
