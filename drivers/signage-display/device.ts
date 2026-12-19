@@ -222,6 +222,10 @@ class SignageDisplayDevice extends Homey.Device {
     if (cameraOrPresenceChanged || connectionChanged) {
       this.loggedCameraBusyFallback = false;
       this.lastCompanionMotionTimestamp = null;
+      this.lastWebcamBuffer = null;
+      this.lastWebcamAt = 0;
+      await this.unsetWarning().catch(() => undefined);
+
       this.motionDetector?.updateConfig({
         sensitivity: settings.motion_sensitivity,
         cooldownMs: settings.motion_cooldown * 1000,
@@ -239,6 +243,25 @@ class SignageDisplayDevice extends Homey.Device {
       } else {
         this.stopPresenceLoop();
         await this.syncCapability('alarm_motion', false);
+      }
+
+      // Immediately verify Companion API credentials when Companion settings were modified
+      const companionTouched =
+        changedKeys.includes('companion_password')
+        || changedKeys.includes('companion_port')
+        || (changedKeys.includes('camera_backend')
+          && (settings.camera_backend === 'companion_fully' || settings.camera_backend === 'companion_wallpanel'));
+
+      if (companionTouched && this.companionClient && (settings.companion_password || settings.camera_backend === 'companion_wallpanel')) {
+        try {
+          const info = await this.companionClient.getDeviceInfo();
+          this.log(`Companion API verified (${this.companionClient.getType()}, version=${info.appVersion ?? 'unknown'})`);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          this.error('Companion API verification failed:', msg);
+          await this.setWarning(msg).catch(() => undefined);
+          return msg;
+        }
       }
     }
   }
@@ -353,10 +376,10 @@ class SignageDisplayDevice extends Homey.Device {
         await this.webcamImage.update();
       }
     } catch (err) {
-      if (err instanceof CameraBusyError) {
-        const warning = this.formatCameraBusyWarning(err);
-        void this.setWarning(warning).catch(() => undefined);
-      }
+      const warning = err instanceof CameraBusyError
+        ? this.formatCameraBusyWarning(err)
+        : (err instanceof Error ? err.message : String(err));
+      void this.setWarning(warning).catch(() => undefined);
       throw err;
     }
   }
@@ -466,10 +489,10 @@ class SignageDisplayDevice extends Homey.Device {
           } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
             this.error('Webcam snapshot failed:', msg);
-            if (err instanceof CameraBusyError) {
-              const warning = this.formatCameraBusyWarning(err);
-              void this.setWarning(warning).catch(() => undefined);
-            }
+            const warning = err instanceof CameraBusyError
+              ? this.formatCameraBusyWarning(err)
+              : msg;
+            void this.setWarning(warning).catch(() => undefined);
             throw err;
           }
         }
@@ -504,18 +527,33 @@ class SignageDisplayDevice extends Homey.Device {
       return this.companionClient.getCamshot();
     }
 
-    if (backend === 'auto' && this.companionClient && this.currentSettings.companion_password) {
+    let companionError: Error | null = null;
+    if (backend === 'auto' && this.companionClient && this.currentSettings.companion_password.length > 0) {
       try {
         return await this.companionClient.getCamshot();
       } catch (err) {
-        this.log('Auto webcam: Companion getCamshot failed, trying ADB V4L2:', err);
+        companionError = err instanceof Error ? err : new Error(String(err));
+        this.log('Auto webcam: Companion getCamshot failed, trying ADB V4L2 fallback:', companionError.message);
       }
     }
 
     if (!this.cameraController) {
+      if (companionError) {
+        throw companionError;
+      }
       throw new Error('ADB camera controller is not initialized');
     }
-    return this.cameraController.captureJpeg();
+
+    try {
+      return await this.cameraController.captureJpeg();
+    } catch (adbErr) {
+      // If Companion password was already configured and ADB failed with EBUSY,
+      // surface the actual Companion API error instead of telling the user to enter a password!
+      if (companionError && adbErr instanceof CameraBusyError) {
+        throw companionError;
+      }
+      throw adbErr;
+    }
   }
 
   protected setupAdbClient(settings: SignageDeviceSettings): AdbClient {
@@ -1023,7 +1061,7 @@ class SignageDisplayDevice extends Homey.Device {
       motion_sensitivity: Math.max(1, Math.min(100, Number(raw.motion_sensitivity ?? 50) || 50)),
       motion_cooldown: Math.max(10, Math.min(600, Number(raw.motion_cooldown ?? 60) || 60)),
       companion_port: Math.max(1, Math.min(65535, Number(raw.companion_port ?? 2323) || 2323)),
-      companion_password: typeof raw.companion_password === 'string' ? raw.companion_password.trim() : '',
+      companion_password: typeof raw.companion_password === 'string' ? raw.companion_password : '',
     };
   }
 

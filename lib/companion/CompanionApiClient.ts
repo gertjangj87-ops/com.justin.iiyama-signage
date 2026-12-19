@@ -41,7 +41,8 @@ export class CompanionApiClient {
     this.type = options.type;
     this.host = validateHost(options.host);
     this.port = validatePort(options.port ?? (options.type === 'wallpanel' ? 2971 : 2323));
-    this.password = (options.password ?? '').trim();
+    // Preserve password verbatim (do not trim leading/trailing spaces)
+    this.password = typeof options.password === 'string' ? options.password : '';
     this.timeoutMs = Math.max(1000, Math.min(30000, options.timeoutMs ?? 8000));
     this.log = options.log ?? (() => undefined);
   }
@@ -71,28 +72,51 @@ export class CompanionApiClient {
   }
 
   private buildFullyUrl(cmd: string, extraParams: Record<string, string> = {}): string {
-    const params = new URLSearchParams({ cmd, ...extraParams });
-    if (this.password) {
-      params.set('password', this.password);
+    // Use encodeURIComponent (RFC 3986, %20 for spaces) instead of URLSearchParams (+ for spaces)
+    // so special characters and spaces in Fully Kiosk Remote Admin passwords work reliably.
+    const parts: string[] = [`cmd=${encodeURIComponent(cmd)}`];
+    for (const [key, value] of Object.entries(extraParams)) {
+      parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
     }
-    return `http://${this.host}:${this.port}/?${params.toString()}`;
+    if (this.password.length > 0) {
+      parts.push(`password=${encodeURIComponent(this.password)}`);
+    }
+    return `http://${this.host}:${this.port}/?${parts.join('&')}`;
   }
 
   private async fetchFullyCamshot(): Promise<Buffer> {
-    const url = this.buildFullyUrl('getCamshot');
+    const url = this.buildFullyUrl('getCamshot', { type: 'json' });
     const res = await fetch(url, { signal: AbortSignal.timeout(this.timeoutMs) });
-    if (!res.ok) {
-      throw new Error(`Fully Kiosk getCamshot HTTP ${res.status}`);
-    }
-
-    const contentType = res.headers.get('content-type') ?? '';
+    const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
     const bytes = Buffer.from(await res.arrayBuffer());
 
-    if (contentType.includes('application/json') || contentType.includes('text/html')) {
-      const snippet = bytes.toString('utf8').slice(0, 180).trim();
+    if (res.status === 401 || res.status === 403) {
       throw new Error(
-        `Fully Kiosk getCamshot rejected the request (check Remote Admin password and Motion Detection / Camshot settings): ${snippet}`,
+        `Fully Kiosk authentication failed (HTTP ${res.status}): check your Remote Admin password.`,
       );
+    }
+
+    if (!res.ok) {
+      const text = bytes.toString('utf8').slice(0, 180).trim();
+      throw new Error(`Fully Kiosk getCamshot HTTP ${res.status}${text ? `: ${text}` : ''}`);
+    }
+
+    if (contentType.includes('application/json') || contentType.includes('text/plain') || contentType.includes('text/html')) {
+      const text = bytes.toString('utf8').trim();
+      let detail = text.slice(0, 180);
+      if (text.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(text) as Record<string, unknown>;
+          if (typeof parsed.statustext === 'string' && parsed.statustext.trim()) {
+            detail = parsed.statustext.trim();
+          }
+        } catch {
+          // Keep raw snippet
+        }
+      } else if (/please login|fully remote admin/i.test(text)) {
+        detail = 'Not authorized (check your Remote Admin password)';
+      }
+      throw new Error(`Fully Kiosk getCamshot failed: ${detail}`);
     }
 
     const jpeg = extractValidJpeg(bytes);
@@ -105,11 +129,21 @@ export class CompanionApiClient {
   private async fetchFullyDeviceInfo(): Promise<CompanionStatus> {
     const url = this.buildFullyUrl('deviceInfo', { type: 'json' });
     const res = await fetch(url, { signal: AbortSignal.timeout(this.timeoutMs) });
+    if (res.status === 401 || res.status === 403) {
+      throw new Error(
+        `Fully Kiosk authentication failed (HTTP ${res.status}): check your Remote Admin password.`,
+      );
+    }
     if (!res.ok) {
       throw new Error(`Fully Kiosk deviceInfo HTTP ${res.status}`);
     }
 
-    const data = (await res.json()) as Record<string, unknown>;
+    const text = (await res.text()).trim();
+    if (!text.startsWith('{')) {
+      throw new Error('Fully Kiosk deviceInfo returned HTML instead of JSON (check Remote Admin password)');
+    }
+
+    const data = JSON.parse(text) as Record<string, unknown>;
     if (data.status === 'Error') {
       throw new Error(`Fully Kiosk API error: ${String(data.statustext ?? 'check password')}`);
     }

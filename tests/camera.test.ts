@@ -216,11 +216,20 @@ describe('AdbCameraController parsers & capture flow', () => {
 });
 
 describe('CompanionApiClient (Fully Kiosk & WallPanel)', () => {
-  it('fetches deviceInfo and JPEG camshot from a mock Fully Kiosk server', async () => {
+  it('fetches deviceInfo and JPEG camshot with RFC3986-encoded special-char password and handles 401', async () => {
     const sampleJpeg = makeTestJpeg(64, 48, 150);
+    const seenRawUrls: string[] = [];
+    const expectedPw = 'my p@ss#1&2+3!';
+
     const server = createServer((req, res) => {
+      seenRawUrls.push(req.url ?? '');
       const url = new URL(req.url ?? '/', 'http://127.0.0.1');
-      if (url.searchParams.get('password') !== 'secret123') {
+      if (url.searchParams.get('password') !== expectedPw) {
+        if (url.searchParams.get('cmd') === 'getCamshot') {
+          res.writeHead(401, { 'Content-Type': 'text/plain' });
+          res.end('Unauthorized');
+          return;
+        }
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ status: 'Error', statustext: 'Wrong password' }));
         return;
@@ -254,7 +263,7 @@ describe('CompanionApiClient (Fully Kiosk & WallPanel)', () => {
         type: 'fully',
         host: '127.0.0.1',
         port,
-        password: 'secret123',
+        password: expectedPw,
       });
 
       const info = await client.getDeviceInfo();
@@ -265,6 +274,9 @@ describe('CompanionApiClient (Fully Kiosk & WallPanel)', () => {
       const shot = await client.getCamshot();
       assert.equal(shot[0], 0xff);
       assert.equal(shot[1], 0xd8);
+      // Verify %20 encoding (not +) and type=json on getCamshot
+      assert.ok(seenRawUrls.some((u) => u.includes('password=my%20p%40ss%231%262%2B3!')));
+      assert.ok(seenRawUrls.some((u) => u.includes('cmd=getCamshot&type=json')));
 
       const badClient = new CompanionApiClient({
         type: 'fully',
@@ -273,6 +285,7 @@ describe('CompanionApiClient (Fully Kiosk & WallPanel)', () => {
         password: 'wrong',
       });
       await assert.rejects(() => badClient.getDeviceInfo(), /Wrong password/);
+      await assert.rejects(() => badClient.getCamshot(), /HTTP 401/);
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
