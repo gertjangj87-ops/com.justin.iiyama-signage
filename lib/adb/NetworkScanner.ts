@@ -554,7 +554,7 @@ async function enrichAuthorizedDevice(
  */
 export async function scanLocalNetworkForAdbDevices(
   options: NetworkScanOptions,
-): Promise<{ devices: DiscoveredAdbDevice[]; subnets: string[] }> {
+): Promise<{ devices: DiscoveredAdbDevice[]; subnets: string[]; cancelled: boolean }> {
   const port = validatePort(options.port ?? 5555);
   const concurrency = Math.max(1, Math.min(80, Math.round(options.concurrency ?? 40)));
   const tcpTimeoutMs = Math.max(150, Math.min(3000, Math.round(options.tcpTimeoutMs ?? 450)));
@@ -563,7 +563,7 @@ export async function scanLocalNetworkForAdbDevices(
 
   const { hosts: allTargetHosts, subnets } = buildTargetHosts(options.subnet, options.homeyLocalAddress);
   if (allTargetHosts.length === 0) {
-    return { devices: [], subnets: [] };
+    return { devices: [], subnets: [], cancelled: Boolean(options.signal?.aborted) };
   }
 
   // Skip active TCP/ADB probing on already-paired hosts so scanning for a 2nd display never
@@ -622,7 +622,7 @@ export async function scanLocalNetworkForAdbDevices(
   await Promise.all(tcpWorkers);
 
   if (options.signal?.aborted) {
-    return { devices: [], subnets };
+    return { devices: discovered, subnets, cancelled: true };
   }
 
   if (openHosts.length > 0) {
@@ -715,5 +715,5 @@ export async function scanLocalNetworkForAdbDevices(
   });
 
   log(`NetworkScanner: found ${discovered.length} ADB device(s)`);
-  return { devices: discovered, subnets };
+  return { devices: discovered, subnets, cancelled: Boolean(options.signal?.aborted) };
 }

@@ -403,9 +403,11 @@ class SignageDisplayDevice extends Homey.Device {
 
   public async rebootDisplay(): Promise<void> {
     const display = this.requireDisplayController();
-    this.stopPolling();
-    this.stopPresenceLoop();
     await display.reboot();
+    this.stopPolling();
+    if (!this.usesCompanionOnlyPresence()) {
+      this.stopPresenceLoop();
+    }
   }
 
   public async sendKeyEvent(keycode: number): Promise<void> {

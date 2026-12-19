@@ -472,6 +472,11 @@
           scanBtn.textContent = Homey.__('pair.rescan_button');
           progressWrap.classList.remove('is-visible');
 
+          // Do not wipe already-discovered devices when scan was cancelled because the user clicked Add
+          if (result && result.cancelled) {
+            return;
+          }
+
           var devices = (result && Array.isArray(result.devices)) ? result.devices : [];
           var subnetsText = (result && Array.isArray(result.subnets) && result.subnets.length > 0)
             ? result.subnets.join(', ')

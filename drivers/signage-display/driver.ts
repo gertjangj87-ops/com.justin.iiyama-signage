@@ -263,6 +263,7 @@ class SignageDisplayDriver extends Homey.Driver {
         return {
           devices: result.devices,
           subnets: result.subnets,
+          cancelled: result.cancelled,
           port,
         };
       } finally {
@@ -453,6 +454,7 @@ class SignageDisplayDriver extends Homey.Driver {
         return {
           devices: result.devices,
           subnets: result.subnets,
+          cancelled: result.cancelled,
           port,
         };
       } finally {

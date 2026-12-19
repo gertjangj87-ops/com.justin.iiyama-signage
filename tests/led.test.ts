@@ -417,6 +417,9 @@ describe('KeyStore, shellQuote, and DisplayController parsers', () => {
     await assert.rejects(() => connectPromise);
     assert.ok(Date.now() - t0 < 1500, 'disconnect() should abort in-flight TCP connect immediately');
 
+    // Once manually disconnected (e.g. pauseForRepair), queued shell() must NOT silently reconnect
+    await assert.rejects(() => slowClient.shell('echo blocked'), /paused\/disconnected/);
+
     await client.destroy();
     await slowClient.destroy();
   });

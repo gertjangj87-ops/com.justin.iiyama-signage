@@ -313,8 +313,11 @@ export class AdbClient implements AdbShellExecutor {
     });
     // Device will immediately drop TCP upon reboot; proactively close local socket
     await this.closeActiveConnection('Device rebooting');
-    if (this.autoReconnect && !this.destroyed && !this.manuallyDisconnected) {
-      this.scheduleReconnect();
+    if (!this.destroyed && !this.manuallyDisconnected) {
+      this.onDisconnected?.('Device rebooting');
+      if (this.autoReconnect) {
+        this.scheduleReconnect();
+      }
     }
   }
 
@@ -342,6 +345,9 @@ export class AdbClient implements AdbShellExecutor {
   private async ensureConnected(): Promise<Adb> {
     if (this.destroyed) {
       throw new Error('AdbClient has been destroyed');
+    }
+    if (this.manuallyDisconnected) {
+      throw new Error('ADB client is paused/disconnected');
     }
     if (!this.adb || !this.transport) {
       await this.connect();
