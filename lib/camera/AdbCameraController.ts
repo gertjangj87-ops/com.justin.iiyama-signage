@@ -205,6 +205,7 @@ export class AdbCameraController {
   private detectedDevicePath: string | null = null;
   private v4l2CtlBin: string | null = null;
   private resolution: CameraResolution;
+  private inFlightCapture: Promise<Buffer> | null = null;
 
   constructor(adb: AdbShellExecutor, options: AdbCameraControllerOptions = {}) {
     this.adb = adb;
@@ -221,6 +222,14 @@ export class AdbCameraController {
     if (options.resolution !== undefined) {
       this.resolution = parseCameraResolution(options.resolution);
     }
+  }
+
+  /**
+   * Clear auto-detected camera path and `v4l2-ctl` binary caches (e.g. when endpoint changes).
+   */
+  public resetCache(): void {
+    this.detectedDevicePath = null;
+    this.v4l2CtlBin = null;
   }
 
   /**
@@ -255,9 +264,27 @@ export class AdbCameraController {
 
   /**
    * Capture a single MJPEG JPEG frame directly from the V4L2 camera over ADB.
+   * Concurrent calls coalesce onto the active capture so `/data/local/tmp/iiyama-cam.jpg`
+   * cannot be overwritten or deleted mid-read.
    * Throws `CameraBusyError` if another Android app (e.g. Fully Kiosk Browser) holds the camera lock.
    */
   public async captureJpeg(timeoutMs = 15000): Promise<Buffer> {
+    if (this.inFlightCapture) {
+      return this.inFlightCapture;
+    }
+
+    const capture = this.performCaptureJpeg(timeoutMs);
+    this.inFlightCapture = capture;
+    try {
+      return await capture;
+    } finally {
+      if (this.inFlightCapture === capture) {
+        this.inFlightCapture = null;
+      }
+    }
+  }
+
+  private async performCaptureJpeg(timeoutMs: number): Promise<Buffer> {
     const devicePath = await this.resolveVideoDevice();
     const v4l2Bin = await this.resolveV4l2CtlBinary();
     const { width, height } = this.resolution;

@@ -93,10 +93,12 @@ class SignageDisplayDevice extends Homey.Device {
   protected screenshotImage: HomeyImage | null = null;
   protected lastScreenshotBuffer: Buffer | null = null;
   protected lastScreenshotAt = 0;
+  protected inFlightScreenshot: Promise<Buffer> | null = null;
 
   protected webcamImage: HomeyImage | null = null;
   protected lastWebcamBuffer: Buffer | null = null;
   protected lastWebcamAt = 0;
+  protected inFlightWebcam: Promise<Buffer> | null = null;
 
   protected pollTimer: ReturnType<typeof setTimeout> | null = null;
   protected pollInProgress = false;
@@ -280,6 +282,9 @@ class SignageDisplayDevice extends Homey.Device {
         devicePath: settings.camera_device,
         resolution: settings.camera_resolution,
       });
+      if (connectionChanged) {
+        this.cameraController?.resetCache();
+      }
       this.companionClient = this.createCompanionClient(settings);
 
       if (this.canRunPresenceLoop()) {
@@ -470,6 +475,7 @@ class SignageDisplayDevice extends Homey.Device {
     await this.unsetWarning().catch(() => undefined);
 
     if (this.adbClient) {
+      this.cameraController?.resetCache();
       await this.adbClient.updateEndpoint(host, port);
     } else {
       const client = this.setupAdbClient(this.currentSettings);
@@ -497,8 +503,7 @@ class SignageDisplayDevice extends Homey.Device {
    * Capture a fresh display screenshot on demand (`screencap -p`) and update Homey's screenshot Image.
    */
   public async refreshScreenshot(): Promise<void> {
-    const display = this.requireDisplayController();
-    const pngBuffer = await display.takeScreenshot();
+    const pngBuffer = await this.captureScreenshotPng();
     this.lastScreenshotBuffer = pngBuffer;
     this.lastScreenshotAt = Date.now();
 
@@ -598,8 +603,7 @@ class SignageDisplayDevice extends Homey.Device {
         let buffer = this.lastScreenshotBuffer;
 
         if (!buffer || now - this.lastScreenshotAt > IMAGE_CACHE_TTL_MS) {
-          const display = this.requireDisplayController();
-          buffer = await display.takeScreenshot();
+          buffer = await this.captureScreenshotPng();
           this.lastScreenshotBuffer = buffer;
           this.lastScreenshotAt = Date.now();
         }
@@ -656,7 +660,38 @@ class SignageDisplayDevice extends Homey.Device {
     }
   }
 
+  protected async captureScreenshotPng(): Promise<Buffer> {
+    if (this.inFlightScreenshot) {
+      return this.inFlightScreenshot;
+    }
+    const display = this.requireDisplayController();
+    const capture = display.takeScreenshot();
+    this.inFlightScreenshot = capture;
+    try {
+      return await capture;
+    } finally {
+      if (this.inFlightScreenshot === capture) {
+        this.inFlightScreenshot = null;
+      }
+    }
+  }
+
   protected async captureWebcamJpeg(): Promise<Buffer> {
+    if (this.inFlightWebcam) {
+      return this.inFlightWebcam;
+    }
+    const capture = this.performCaptureWebcamJpeg();
+    this.inFlightWebcam = capture;
+    try {
+      return await capture;
+    } finally {
+      if (this.inFlightWebcam === capture) {
+        this.inFlightWebcam = null;
+      }
+    }
+  }
+
+  protected async performCaptureWebcamJpeg(): Promise<Buffer> {
     const backend = this.currentSettings.camera_backend;
     if (backend === 'disabled') {
       throw new Error(this.homey.__('device.error_webcam_disabled'));

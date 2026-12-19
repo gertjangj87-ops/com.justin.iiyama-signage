@@ -172,6 +172,8 @@ class SignageDisplayDriver extends Homey.Driver {
 
   async onPair(session: PairSession): Promise<void> {
     let activeScanAbort: AbortController | null = null;
+    let activeConnectClient: AdbClient | null = null;
+    let sessionClosed = false;
 
     const abortActiveScan = (): void => {
       if (activeScanAbort) {
@@ -180,8 +182,18 @@ class SignageDisplayDriver extends Homey.Driver {
       }
     };
 
+    const abortActiveConnect = (): void => {
+      if (activeConnectClient) {
+        const client = activeConnectClient;
+        activeConnectClient = null;
+        void client.destroy().catch(() => undefined);
+      }
+    };
+
     session.setHandler('disconnect', async () => {
+      sessionClosed = true;
       abortActiveScan();
+      abortActiveConnect();
     });
 
     session.setHandler('cancel_scan', async () => {
@@ -261,8 +273,9 @@ class SignageDisplayDriver extends Homey.Driver {
     });
 
     session.setHandler('connect', async (payload: PairConnectPayload) => {
-      // Stop any ongoing network scan before opening the pairing ADB connection
+      // Stop any ongoing network scan or previous connect attempt before opening the pairing ADB connection
       abortActiveScan();
+      abortActiveConnect();
 
       const host = validateHost(String(payload?.ip ?? ''));
       const port = validatePort(Number(payload?.port ?? 5555));
@@ -280,12 +293,16 @@ class SignageDisplayDriver extends Homey.Driver {
         autoReconnect: false,
         log: (...args: unknown[]) => this.log('[Pair]', ...args),
       });
+      activeConnectClient = client;
 
       try {
         await client.connect({
           connectTimeoutMs: PAIR_CONNECT_TIMEOUT_MS,
           authTimeoutMs: PAIR_AUTH_TIMEOUT_MS,
         });
+        if (sessionClosed) {
+          throw new Error('Pairing session closed');
+        }
 
         const model = (await client.getProp('ro.product.model')).trim();
         const androidVersion = (await client.getProp('ro.build.version.release')).trim();
@@ -348,6 +365,9 @@ class SignageDisplayDriver extends Homey.Driver {
           },
         };
       } finally {
+        if (activeConnectClient === client) {
+          activeConnectClient = null;
+        }
         await client.destroy().catch(() => undefined);
       }
     });
@@ -356,6 +376,9 @@ class SignageDisplayDriver extends Homey.Driver {
   async onRepair(session: PairSession, device: Homey.Device): Promise<void> {
     const targetDevice = device as SignageDisplayDevice;
     let activeScanAbort: AbortController | null = null;
+    let activeProbeClient: AdbClient | null = null;
+    let pausedForProbe = false;
+    let sessionClosed = false;
 
     const abortActiveScan = (): void => {
       if (activeScanAbort) {
@@ -364,8 +387,22 @@ class SignageDisplayDriver extends Homey.Driver {
       }
     };
 
+    const abortActiveProbe = (): void => {
+      if (activeProbeClient) {
+        const client = activeProbeClient;
+        activeProbeClient = null;
+        void client.destroy().catch(() => undefined);
+      }
+    };
+
     session.setHandler('disconnect', async () => {
+      sessionClosed = true;
       abortActiveScan();
+      abortActiveProbe();
+      if (pausedForProbe) {
+        pausedForProbe = false;
+        targetDevice.resumeFromRepair();
+      }
     });
 
     session.setHandler('cancel_scan', async () => {
@@ -427,6 +464,7 @@ class SignageDisplayDriver extends Homey.Driver {
 
     session.setHandler('repair_connect', async (payload: PairConnectPayload) => {
       abortActiveScan();
+      abortActiveProbe();
 
       const host = validateHost(String(payload?.ip ?? ''));
       const port = validatePort(Number(payload?.port ?? 5555));
@@ -437,6 +475,7 @@ class SignageDisplayDriver extends Homey.Driver {
       // Pause the device's own AdbClient before probing so Android's single-client adbd
       // does not kick our repair probe when re-authorizing on the same IP address.
       await targetDevice.pauseForRepair();
+      pausedForProbe = true;
 
       const probeClient = new AdbClient({
         host,
@@ -447,6 +486,7 @@ class SignageDisplayDriver extends Homey.Driver {
         autoReconnect: false,
         log: (...args: unknown[]) => this.log('[Repair]', ...args),
       });
+      activeProbeClient = probeClient;
 
       let model = '';
       let androidVersion = '';
@@ -455,13 +495,30 @@ class SignageDisplayDriver extends Homey.Driver {
           connectTimeoutMs: PAIR_CONNECT_TIMEOUT_MS,
           authTimeoutMs: PAIR_AUTH_TIMEOUT_MS,
         });
+        if (sessionClosed) {
+          throw new Error('Repair session closed');
+        }
         model = (await probeClient.getProp('ro.product.model')).trim();
         androidVersion = (await probeClient.getProp('ro.build.version.release')).trim();
       } catch (err) {
-        targetDevice.resumeFromRepair();
+        if (pausedForProbe) {
+          pausedForProbe = false;
+          targetDevice.resumeFromRepair();
+        }
         throw err;
       } finally {
+        if (activeProbeClient === probeClient) {
+          activeProbeClient = null;
+        }
         await probeClient.destroy().catch(() => undefined);
+      }
+
+      if (sessionClosed) {
+        if (pausedForProbe) {
+          pausedForProbe = false;
+          targetDevice.resumeFromRepair();
+        }
+        return { repaired: false };
       }
 
       // Give Android adbd a brief moment to release the repair probe socket before reconnecting
@@ -469,6 +526,7 @@ class SignageDisplayDriver extends Homey.Driver {
         setTimeout(resolve, 150);
       });
 
+      pausedForProbe = false;
       await targetDevice.setSettings({ ip: host, port });
       if (model) {
         await targetDevice.setStoreValue('model', model).catch(() => undefined);

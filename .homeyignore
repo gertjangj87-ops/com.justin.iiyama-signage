@@ -2,6 +2,7 @@
 .github/
 .gitignore
 .DS_Store
+**/.DS_Store
 .test-dist/
 tests/
 scripts/

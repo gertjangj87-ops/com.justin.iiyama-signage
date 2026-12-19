@@ -6,6 +6,7 @@ import { KeyStore } from '../lib/adb/KeyStore.js';
 import {
   DisplayController,
   parseDumpsysAudioMusicSection,
+  parseLuminanceOutput,
   parseMediaSessionVolumeOutput,
   parseScreenPowerOutput,
   validateOpenUrl,
@@ -314,6 +315,11 @@ describe('KeyStore, shellQuote, and DisplayController parsers', () => {
       parseDumpsysAudioMusicSection('- STREAM_MUSIC:\n   Muted: true\n   Min: 0\n   Max: 25\n   Current: 2 (speaker): 10'),
       { muted: true, min: 0, max: 25, raw: 10 },
     );
+
+    assert.equal(parseLuminanceOutput('Ambient Light: last = 245.6 lux'), 246);
+    assert.equal(parseLuminanceOutput('light sensor values=[128.4, 0.0, 0.0]'), 128);
+    // Must NOT misparse timestamps or event numbers as lux
+    assert.equal(parseLuminanceOutput('1 (ts=2227.796, wall=2026-12-19 14:56:16.221)'), null);
   });
 
   it('validates Android package names and HTTP(S) URLs strictly', () => {
@@ -377,6 +383,42 @@ describe('KeyStore, shellQuote, and DisplayController parsers', () => {
 
     await client.destroy();
     await Promise.all(pending);
+  });
+
+  it('aborts in-flight TCP connect immediately on disconnect() and preserves autoReconnect after failed connect()', async () => {
+    const ks = new KeyStore();
+    const logs: string[] = [];
+    const client = new AdbClient({
+      host: '127.0.0.1',
+      port: 1,
+      keyStore: ks,
+      connectTimeoutMs: 5000,
+      initialBackoffMs: 5000,
+      autoReconnect: true,
+      log: (...args: unknown[]) => logs.push(args.map(String).join(' ')),
+    });
+
+    // Direct connect() failure while autoReconnect=true must still schedule background reconnect
+    await assert.rejects(() => client.connect());
+    assert.ok(logs.some((line) => line.includes('scheduling reconnect')));
+
+    // disconnect() must abort an in-flight connect attempt promptly rather than waiting for timeout
+    const slowClient = new AdbClient({
+      host: '192.0.2.1', // TEST-NET-1 non-routable IP so TCP SYN stalls
+      port: 5555,
+      keyStore: ks,
+      connectTimeoutMs: 8000,
+      autoReconnect: false,
+    });
+    const t0 = Date.now();
+    const connectPromise = slowClient.connect();
+    await new Promise<void>((resolve) => setTimeout(resolve, 40));
+    await slowClient.disconnect();
+    await assert.rejects(() => connectPromise);
+    assert.ok(Date.now() - t0 < 1500, 'disconnect() should abort in-flight TCP connect immediately');
+
+    await client.destroy();
+    await slowClient.destroy();
   });
 });
 
@@ -456,6 +498,37 @@ describe('ElcLedJniController (/dev/ledjni)', () => {
       "su 0 '/data/local/tmp/iiyama-ledjni' off",
     ]);
 
+    await ctrl.destroy();
+  });
+
+  it('coalesces concurrent initial helper deployments single-flight', async () => {
+    let deployCount = 0;
+    const adb: AdbShellExecutor = {
+      async shell(command: string): Promise<AdbShellResult> {
+        await new Promise<void>((resolve) => setTimeout(resolve, 15));
+        if (command.includes('echo OK || echo MISSING')) {
+          return { stdout: 'MISSING\n', stderr: '', exitCode: 0 };
+        }
+        if (command === 'uname -m') {
+          return { stdout: 'aarch64\n', stderr: '', exitCode: 0 };
+        }
+        if (command.includes('base64 -d >')) {
+          deployCount += 1;
+        }
+        return { stdout: '', stderr: '', exitCode: 0 };
+      },
+      async shellRaw() { return Buffer.alloc(0); },
+      async getProp() { return ''; },
+      async reboot() { return undefined; },
+    };
+
+    const ctrl = new ElcLedJniController(adb);
+    await Promise.all([
+      ctrl.setColor(255, 0, 0, 100),
+      ctrl.setColor(0, 255, 0, 100),
+    ]);
+
+    assert.equal(deployCount, 1);
     await ctrl.destroy();
   });
 });

@@ -213,6 +213,38 @@ describe('AdbCameraController parsers & capture flow', () => {
     assert.equal(out[0], 0xff);
     assert.equal(out[1], 0xd8);
   });
+
+  it('coalesces concurrent captureJpeg() calls single-flight to prevent temp-file races', async () => {
+    const sampleJpeg = makeTestJpeg(64, 48, 120);
+    let v4l2CaptureCalls = 0;
+
+    const adb: AdbShellExecutor = {
+      async shell(cmd: string): Promise<AdbShellResult> {
+        await new Promise<void>((resolve) => setTimeout(resolve, 15));
+        if (cmd.includes('/sys/class/video4linux')) {
+          return { stdout: 'video25|0|USB Camera: Back Facing Camera\n', stderr: '', exitCode: 0 };
+        }
+        if (cmd.includes('echo MISSING')) {
+          return { stdout: '/vendor/bin/v4l2-ctl\n', stderr: '', exitCode: 0 };
+        }
+        if (cmd.includes('--stream-mmap')) {
+          v4l2CaptureCalls += 1;
+        }
+        return { stdout: '', stderr: '', exitCode: 0 };
+      },
+      async shellRaw() {
+        await new Promise<void>((resolve) => setTimeout(resolve, 15));
+        return sampleJpeg;
+      },
+      async getProp() { return ''; },
+      async reboot() { return undefined; },
+    };
+
+    const cam = new AdbCameraController(adb);
+    const [a, b] = await Promise.all([cam.captureJpeg(), cam.captureJpeg()]);
+    assert.equal(v4l2CaptureCalls, 1);
+    assert.deepEqual(a, b);
+  });
 });
 
 describe('CompanionApiClient (Fully Kiosk & WallPanel)', () => {

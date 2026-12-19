@@ -133,6 +133,27 @@ export function parseDumpsysAudioMusicSection(output: string): {
 }
 
 /**
+ * Parse an ambient light reading (lux) from `dumpsys sensorservice` snippet lines.
+ * Requires explicit `lux`/`lx` units or `values=[...]` / `last=...` syntax so timestamps
+ * and event indices are never misparsed as illuminance values.
+ */
+export function parseLuminanceOutput(output: string): number | null {
+  const unitMatch = output.match(/(\d+(?:\.\d+)?)\s*(?:lux|lx)\b/i);
+  const explicitMatch =
+    unitMatch
+    ?? output.match(/(?:values\s*=\s*\[|last\s*=\s*)(\d+(?:\.\d+)?)/i);
+
+  if (explicitMatch && explicitMatch[1]) {
+    const parsed = Number.parseFloat(explicitMatch[1]);
+    if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 200000) {
+      return Math.round(parsed);
+    }
+  }
+
+  return null;
+}
+
+/**
  * Controls display power, brightness, audio, apps, system reboot, screenshots,
  * and optional hardware sensors on an iiyama Android 14 display over ADB.
  *
@@ -535,17 +556,9 @@ export class DisplayController {
 
     // Fallback: inspect recent light sensor event in `dumpsys sensorservice`
     const dumpRes = await this.adb.shell(
-      "dumpsys sensorservice | grep -iE -A 3 'light|als' | grep -iE 'last\\s*=|\\[[0-9.]+\\]|values=' | head -n 3 || true",
+      "dumpsys sensorservice | grep -iE -A 3 'light|als' | grep -iE 'last\\s*=|\\[[0-9.]+\\]|values=|lux|lx' | head -n 3 || true",
     );
-    const luxMatch = dumpRes.stdout.match(/([0-9]+(?:\.[0-9]+)?)\s*(?:lux|lx)?/i);
-    if (luxMatch && luxMatch[1]) {
-      const parsed = Number.parseFloat(luxMatch[1]);
-      if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 200000) {
-        return Math.round(parsed);
-      }
-    }
-
-    return null;
+    return parseLuminanceOutput(dumpRes.stdout);
   }
 
   private async setRawMusicVolume(raw: number): Promise<void> {

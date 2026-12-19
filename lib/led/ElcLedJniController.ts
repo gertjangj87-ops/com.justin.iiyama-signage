@@ -60,6 +60,7 @@ export class ElcLedJniController extends BaseLedController {
   private readonly adb: AdbShellExecutor;
   private readonly helperPath: string;
   private helperReady = false;
+  private deployPromise: Promise<void> | null = null;
   private useSu = false;
 
   constructor(
@@ -110,6 +111,25 @@ export class ElcLedJniController extends BaseLedController {
   }
 
   private async ensureHelperDeployed(): Promise<void> {
+    if (this.helperReady) {
+      return;
+    }
+    if (this.deployPromise) {
+      return this.deployPromise;
+    }
+
+    const deploy = this.performEnsureHelperDeployed();
+    this.deployPromise = deploy;
+    try {
+      await deploy;
+    } finally {
+      if (this.deployPromise === deploy) {
+        this.deployPromise = null;
+      }
+    }
+  }
+
+  private async performEnsureHelperDeployed(): Promise<void> {
     if (this.helperReady) {
       return;
     }

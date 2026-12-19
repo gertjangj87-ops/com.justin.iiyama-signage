@@ -143,10 +143,12 @@ export class AdbClient implements AdbShellExecutor {
   private readonly log: (...args: unknown[]) => void;
 
   private socket: Socket | null = null;
+  private abortPendingConnect: (() => void) | null = null;
   private transport: AdbDaemonTransport | null = null;
   private adb: Adb | null = null;
 
   private connectPromise: Promise<void> | null = null;
+  private connectGeneration = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private reconnectAttempts = 0;
   private destroyed = false;
@@ -222,11 +224,24 @@ export class AdbClient implements AdbShellExecutor {
     this.manuallyDisconnected = false;
     this.clearReconnectTimer();
 
-    const attempt = this.performConnect(options);
+    const gen = this.connectGeneration;
+    const attempt = this.performConnect(options, gen);
     this.connectPromise = attempt;
 
     try {
       await attempt;
+    } catch (err) {
+      // Never leave autoReconnect stranded if a direct command triggered connect() while offline
+      if (
+        this.autoReconnect
+        && !this.destroyed
+        && !this.manuallyDisconnected
+        && !this.isConnected()
+        && this.connectGeneration === gen
+      ) {
+        this.scheduleReconnect();
+      }
+      throw err;
     } finally {
       if (this.connectPromise === attempt) {
         this.connectPromise = null;
@@ -337,15 +352,26 @@ export class AdbClient implements AdbShellExecutor {
     return this.adb;
   }
 
-  private async performConnect(options: ConnectOptions): Promise<void> {
+  private isConnectStale(generation: number): boolean {
+    return this.destroyed || this.manuallyDisconnected || this.connectGeneration !== generation;
+  }
+
+  private async performConnect(options: ConnectOptions, generation: number): Promise<void> {
     const connectTimeout = options.connectTimeoutMs ?? this.connectTimeoutMs;
     const authTimeout = options.authTimeoutMs ?? this.authTimeoutMs;
     const serial = `${this.host}:${this.port}`;
 
     this.log(`AdbClient(${serial}): connecting...`);
     const { adb: adbMod, streamExtra } = await loadModules();
+    if (this.isConnectStale(generation)) {
+      throw new Error('ADB client closed during connection');
+    }
 
     const socket = await this.openTcpSocket(this.host, this.port, connectTimeout);
+    if (this.isConnectStale(generation)) {
+      this.destroySocket(socket);
+      throw new Error('ADB client closed during connection');
+    }
     this.socket = socket;
 
     const connection = this.createDaemonConnection(socket, adbMod, streamExtra);
@@ -371,9 +397,12 @@ export class AdbClient implements AdbShellExecutor {
       throw err;
     }
 
-    if (this.destroyed || this.manuallyDisconnected) {
+    if (this.isConnectStale(generation)) {
       await Promise.resolve(transport.close()).catch(() => undefined);
       this.destroySocket(socket);
+      if (this.socket === socket) {
+        this.socket = null;
+      }
       throw new Error('ADB client closed during connection');
     }
 
@@ -406,17 +435,32 @@ export class AdbClient implements AdbShellExecutor {
       const socket = new Socket();
       let settled = false;
 
+      const abort = (): void => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        cleanup();
+        this.destroySocket(socket);
+        reject(new Error(`TCP connection to ${host}:${port} aborted`));
+      };
+      this.abortPendingConnect = abort;
+
       const timer = setTimeout(() => {
         if (settled) {
           return;
         }
         settled = true;
-        socket.destroy();
+        cleanup();
+        this.destroySocket(socket);
         reject(new Error(`TCP connection to ${host}:${port} timed out after ${timeoutMs} ms`));
       }, timeoutMs);
 
       const cleanup = (): void => {
         clearTimeout(timer);
+        if (this.abortPendingConnect === abort) {
+          this.abortPendingConnect = null;
+        }
         socket.off('connect', onConnect);
         socket.off('error', onError);
         socket.off('close', onClose);
@@ -838,6 +882,15 @@ export class AdbClient implements AdbShellExecutor {
   }
 
   private async closeActiveConnection(reason: string): Promise<void> {
+    this.connectGeneration += 1;
+    this.connectPromise = null;
+
+    const abortPending = this.abortPendingConnect;
+    this.abortPendingConnect = null;
+    if (abortPending) {
+      abortPending();
+    }
+
     const adb = this.adb;
     const transport = this.transport;
     const socket = this.socket;
