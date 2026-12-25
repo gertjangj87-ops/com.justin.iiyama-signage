@@ -1,6 +1,6 @@
 {
   "name": "homey-iiyama-signage",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Homey SDK v3 app to control iiyama Android 14 Digital Signage displays, RGB LED ring, audio, webcam and presence directly over ADB TCP/IP.",
   "license": "MIT",
   "main": "app.js",
