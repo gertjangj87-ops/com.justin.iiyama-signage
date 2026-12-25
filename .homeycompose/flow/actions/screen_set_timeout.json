@@ -21,8 +21,8 @@
       "type": "number",
       "name": "seconds",
       "title": {
-        "en": "Seconds (0 = never)",
-        "nl": "Seconden (0 = nooit)"
+        "en": "Seconds",
+        "nl": "Seconden"
       },
       "placeholder": {
         "en": "300",

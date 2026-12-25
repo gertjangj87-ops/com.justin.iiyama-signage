@@ -68,8 +68,8 @@
     },
     "alarm_motion": {
       "title": {
-        "en": "Motion / Presence",
-        "nl": "Beweging / Aanwezigheid"
+        "en": "Motion & Presence",
+        "nl": "Beweging & Aanwezigheid"
       }
     }
   },

@@ -35,29 +35,29 @@
         {
           "id": "0",
           "title": {
-            "en": "Landscape (0°)",
-            "nl": "Liggend (0°)"
+            "en": "Landscape 0°",
+            "nl": "Liggend 0°"
           }
         },
         {
           "id": "90",
           "title": {
-            "en": "Portrait (90°)",
-            "nl": "Staand (90°)"
+            "en": "Portrait 90°",
+            "nl": "Staand 90°"
           }
         },
         {
           "id": "180",
           "title": {
-            "en": "Landscape inverted (180°)",
-            "nl": "Liggend omgekeerd (180°)"
+            "en": "Landscape inverted 180°",
+            "nl": "Liggend omgekeerd 180°"
           }
         },
         {
           "id": "270",
           "title": {
-            "en": "Portrait inverted (270°)",
-            "nl": "Staand omgekeerd (270°)"
+            "en": "Portrait inverted 270°",
+            "nl": "Staand omgekeerd 270°"
           }
         }
       ]

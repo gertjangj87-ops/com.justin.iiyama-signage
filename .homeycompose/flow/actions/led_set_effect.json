@@ -4,8 +4,8 @@
     "nl": "Zet LED-ring effect"
   },
   "titleFormatted": {
-    "en": "Set LED ring effect to [[effect]] with color [[color]] (speed [[speed]] ms)",
-    "nl": "Zet LED-ring op [[effect]] met kleur [[color]] (snelheid [[speed]] ms)"
+    "en": "Set LED ring effect to [[effect]] with color [[color]] at [[speed]] ms",
+    "nl": "Zet LED-ring op [[effect]] met kleur [[color]] op [[speed]] ms"
   },
   "hint": {
     "en": "Set the LED ring to solid, blink, or pulse in the chosen color with an optional speed in milliseconds.",
@@ -60,8 +60,8 @@
       "type": "number",
       "name": "speed",
       "title": {
-        "en": "Speed (ms)",
-        "nl": "Snelheid (ms)"
+        "en": "Speed in ms",
+        "nl": "Snelheid in ms"
       },
       "placeholder": {
         "en": "500",

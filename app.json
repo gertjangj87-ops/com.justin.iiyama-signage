@@ -12,8 +12,8 @@
     "nl": "iiyama Digital Signage"
   },
   "description": {
-    "en": "Control iiyama Android 14 signage displays, RGB LED ring, audio, webcam and presence directly over LAN.",
-    "nl": "Bestuur iiyama Android 14 signage-schermen, RGB LED-ring, audio, webcam en aanwezigheid direct via LAN."
+    "en": "Bring your iiyama digital signage display and ambient LED ring to life.",
+    "nl": "Breng je iiyama digital signage-scherm en LED-ring tot leven."
   },
   "category": [
     "lights",
@@ -145,12 +145,12 @@
       },
       {
         "title": {
-          "en": "Motion / presence !{{is|is not}} detected",
-          "nl": "Beweging / aanwezigheid !{{is|is niet}} gedetecteerd"
+          "en": "Motion or presence !{{is|is not}} detected",
+          "nl": "Beweging of aanwezigheid !{{is|is niet}} gedetecteerd"
         },
         "titleFormatted": {
-          "en": "Motion / presence !{{is|is not}} detected",
-          "nl": "Beweging / aanwezigheid !{{is|is niet}} gedetecteerd"
+          "en": "Motion or presence !{{is|is not}} detected",
+          "nl": "Beweging of aanwezigheid !{{is|is niet}} gedetecteerd"
         },
         "hint": {
           "en": "Checks whether motion or presence (alarm_motion) is currently active on the display.",
@@ -263,8 +263,8 @@
           "nl": "LED-ring notificatie knipperen"
         },
         "titleFormatted": {
-          "en": "Flash LED ring in [[color]] [[count]] times ([[duration]] ms)",
-          "nl": "Laat LED-ring [[count]] keer knipperen in [[color]] ([[duration]] ms)"
+          "en": "Flash LED ring in [[color]] [[count]] times for [[duration]] ms",
+          "nl": "Laat LED-ring [[count]] keer knipperen in [[color]] gedurende [[duration]] ms"
         },
         "hint": {
           "en": "Briefly flashes the LED ring in the chosen color and restores the previous power, color, brightness, and effect state.",
@@ -303,8 +303,8 @@
             "type": "number",
             "name": "duration",
             "title": {
-              "en": "Duration per flash (ms)",
-              "nl": "Duur per knipper (ms)"
+              "en": "Duration per flash in ms",
+              "nl": "Duur per knipper in ms"
             },
             "placeholder": {
               "en": "300",
@@ -324,8 +324,8 @@
           "nl": "Zet LED-ring effect"
         },
         "titleFormatted": {
-          "en": "Set LED ring effect to [[effect]] with color [[color]] (speed [[speed]] ms)",
-          "nl": "Zet LED-ring op [[effect]] met kleur [[color]] (snelheid [[speed]] ms)"
+          "en": "Set LED ring effect to [[effect]] with color [[color]] at [[speed]] ms",
+          "nl": "Zet LED-ring op [[effect]] met kleur [[color]] op [[speed]] ms"
         },
         "hint": {
           "en": "Set the LED ring to solid, blink, or pulse in the chosen color with an optional speed in milliseconds.",
@@ -380,8 +380,8 @@
             "type": "number",
             "name": "speed",
             "title": {
-              "en": "Speed (ms)",
-              "nl": "Snelheid (ms)"
+              "en": "Speed in ms",
+              "nl": "Snelheid in ms"
             },
             "placeholder": {
               "en": "500",
@@ -615,29 +615,29 @@
               {
                 "id": "0",
                 "title": {
-                  "en": "Landscape (0°)",
-                  "nl": "Liggend (0°)"
+                  "en": "Landscape 0°",
+                  "nl": "Liggend 0°"
                 }
               },
               {
                 "id": "90",
                 "title": {
-                  "en": "Portrait (90°)",
-                  "nl": "Staand (90°)"
+                  "en": "Portrait 90°",
+                  "nl": "Staand 90°"
                 }
               },
               {
                 "id": "180",
                 "title": {
-                  "en": "Landscape inverted (180°)",
-                  "nl": "Liggend omgekeerd (180°)"
+                  "en": "Landscape inverted 180°",
+                  "nl": "Liggend omgekeerd 180°"
                 }
               },
               {
                 "id": "270",
                 "title": {
-                  "en": "Portrait inverted (270°)",
-                  "nl": "Staand omgekeerd (270°)"
+                  "en": "Portrait inverted 270°",
+                  "nl": "Staand omgekeerd 270°"
                 }
               }
             ]
@@ -668,8 +668,8 @@
             "type": "number",
             "name": "seconds",
             "title": {
-              "en": "Seconds (0 = never)",
-              "nl": "Seconden (0 = nooit)"
+              "en": "Seconds",
+              "nl": "Seconden"
             },
             "placeholder": {
               "en": "300",
@@ -688,8 +688,8 @@
           "nl": "Spreek melding uit op scherm"
         },
         "titleFormatted": {
-          "en": "Speak [[text]] on display (locale: [[locale]])",
-          "nl": "Spreek [[text]] uit op scherm (taal: [[locale]])"
+          "en": "Speak [[text]] on display in [[locale]]",
+          "nl": "Spreek [[text]] uit op scherm in [[locale]]"
         },
         "hint": {
           "en": "Speaks a text announcement through the display speakers via the Companion HTTP API (Fully Kiosk / WallPanel).",
@@ -717,8 +717,8 @@
             "type": "text",
             "name": "locale",
             "title": {
-              "en": "Language locale (optional)",
-              "nl": "Taalcode (optioneel)"
+              "en": "Language",
+              "nl": "Taal"
             },
             "placeholder": {
               "en": "en_US",
@@ -824,8 +824,8 @@
         },
         "alarm_motion": {
           "title": {
-            "en": "Motion / Presence",
-            "nl": "Beweging / Aanwezigheid"
+            "en": "Motion & Presence",
+            "nl": "Beweging & Aanwezigheid"
           }
         }
       },

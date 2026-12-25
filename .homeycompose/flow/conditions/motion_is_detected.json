@@ -1,11 +1,11 @@
 {
   "title": {
-    "en": "Motion / presence !{{is|is not}} detected",
-    "nl": "Beweging / aanwezigheid !{{is|is niet}} gedetecteerd"
+    "en": "Motion or presence !{{is|is not}} detected",
+    "nl": "Beweging of aanwezigheid !{{is|is niet}} gedetecteerd"
   },
   "titleFormatted": {
-    "en": "Motion / presence !{{is|is not}} detected",
-    "nl": "Beweging / aanwezigheid !{{is|is niet}} gedetecteerd"
+    "en": "Motion or presence !{{is|is not}} detected",
+    "nl": "Beweging of aanwezigheid !{{is|is niet}} gedetecteerd"
   },
   "hint": {
     "en": "Checks whether motion or presence (alarm_motion) is currently active on the display.",

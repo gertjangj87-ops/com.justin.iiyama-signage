@@ -4,8 +4,8 @@
     "nl": "Spreek melding uit op scherm"
   },
   "titleFormatted": {
-    "en": "Speak [[text]] on display (locale: [[locale]])",
-    "nl": "Spreek [[text]] uit op scherm (taal: [[locale]])"
+    "en": "Speak [[text]] on display in [[locale]]",
+    "nl": "Spreek [[text]] uit op scherm in [[locale]]"
   },
   "hint": {
     "en": "Speaks a text announcement through the display speakers via the Companion HTTP API (Fully Kiosk / WallPanel).",
@@ -33,8 +33,8 @@
       "type": "text",
       "name": "locale",
       "title": {
-        "en": "Language locale (optional)",
-        "nl": "Taalcode (optioneel)"
+        "en": "Language",
+        "nl": "Taal"
       },
       "placeholder": {
         "en": "en_US",

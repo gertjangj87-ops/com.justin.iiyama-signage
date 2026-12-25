@@ -4,8 +4,8 @@
     "nl": "LED-ring notificatie knipperen"
   },
   "titleFormatted": {
-    "en": "Flash LED ring in [[color]] [[count]] times ([[duration]] ms)",
-    "nl": "Laat LED-ring [[count]] keer knipperen in [[color]] ([[duration]] ms)"
+    "en": "Flash LED ring in [[color]] [[count]] times for [[duration]] ms",
+    "nl": "Laat LED-ring [[count]] keer knipperen in [[color]] gedurende [[duration]] ms"
   },
   "hint": {
     "en": "Briefly flashes the LED ring in the chosen color and restores the previous power, color, brightness, and effect state.",
@@ -44,8 +44,8 @@
       "type": "number",
       "name": "duration",
       "title": {
-        "en": "Duration per flash (ms)",
-        "nl": "Duur per knipper (ms)"
+        "en": "Duration per flash in ms",
+        "nl": "Duur per knipper in ms"
       },
       "placeholder": {
         "en": "300",
